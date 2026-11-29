@@ -85,7 +85,9 @@ def test_axes_carry_no_scorecard_and_no_gate_at_108():
     """v108: "signal rules, the aggregate-score gate and the required-count gate are removed"; the stage refuses
     SIGNAL_RULES and SETUP_GATES. The dense 84-row scorecard is StrategyPlan._rules(), retired (history)."""
     axes = plan(PRESETS["mean-reversion"]).axes()
-    assert tuple(axes) == AXES and len(AXES) == 8
+    # 2026-11-29, contract 185.6.0 (OMEGA v0.19.0): AXES is nine (ACTIVATION); a preset names no activation policy, so
+    # its create stages the other eight in AXES order
+    assert tuple(axes) == tuple(x for x in AXES if x != "ACTIVATION") and len(AXES) == 9 and len(axes) == 8
     assert "minAggregateScore" not in json.dumps(axes) and "minRequiredCount" not in json.dumps(axes)
     assert "signalId" not in json.dumps(axes)
 
@@ -168,16 +170,23 @@ def test_custom_sections_carry_provenance_notes(name):
 
 @pytest.mark.parametrize("name", sorted(PRESETS))
 def test_axes_are_the_eight_in_order_and_the_update_drops_entry_and_unnamed_dials(name):
-    """A create stages all eight (contract 108). An update without execution overrides stages
+    """A create stages all eight (contract 108; ACTIVATION, the ninth since 185.6.0, only when the thesis names a
+    policy - no preset does). An update without execution overrides stages
     neither ENTRY nor the two dial axes (they keep the strategy's values; tests/test_first_update.py
     pins the rule) - and since SETUP_GATES is gone, nothing else forces a dial axis onto it."""
     assert PRESETS[name].execution is None      # every preset runs on the platform's dials
     p = plan(PRESETS[name])
     a = p.axes()
-    assert tuple(a) == AXES == ("IDENTITY", "TIMEFRAME_PROFILE", "REPORT", "MARKET_READ", "CONDITIONS",
-                                "ENTRY", "TRADE_LEVEL_POLICY", "POSITION_MANAGEMENT")
+    # 2026-11-29, contract 185.6.0 (OMEGA v0.19.0): AXES gained ACTIVATION between CONDITIONS and ENTRY; a preset's
+    # create is AXES minus it - the eight, in the order they always had
+    assert AXES == ("IDENTITY", "TIMEFRAME_PROFILE", "REPORT", "MARKET_READ", "CONDITIONS", "ACTIVATION",
+                    "ENTRY", "TRADE_LEVEL_POLICY", "POSITION_MANAGEMENT")
+    assert PRESETS[name].activation is None
+    assert tuple(a) == tuple(x for x in AXES if x != "ACTIVATION") == (
+        "IDENTITY", "TIMEFRAME_PROFILE", "REPORT", "MARKET_READ", "CONDITIONS",
+        "ENTRY", "TRADE_LEVEL_POLICY", "POSITION_MANAGEMENT")
     u = p.axes_update({"TRADE_LEVEL_POLICY": {**a["TRADE_LEVEL_POLICY"], "minAtrPct": 0.8}})
-    dropped = {"ENTRY", "TRADE_LEVEL_POLICY", "POSITION_MANAGEMENT"}
+    dropped = {"ACTIVATION", "ENTRY", "TRADE_LEVEL_POLICY", "POSITION_MANAGEMENT"}
     assert tuple(u) == tuple(x for x in AXES if x not in dropped)
 
 

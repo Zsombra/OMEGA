@@ -117,7 +117,7 @@ def test_the_capture_names_its_contract_build_and_source():
     # 146.0.0 capture is four `supersedes` down the write surface chain (161.0.0, 149.1.0, 148.1.0, then it)
     # 2026-11-12: found by version, not depth (tests/manifest_chain.py) - the pins moved 169.4.0 -> 171.0.0 that morning
     from tests.manifest_chain import surface
-    assert C.stage_schema() is not None and C.stage_schema()["contractVersion"] == "185.2.0"   # 184.3.2 until 2026-11-27, 182.3.2 until 2026-11-22, 180.4.0 until 2026-11-20, 171.0.0 until 2026-11-19, 149.1.0 until 2026-11-09, 161.0.0 until 2026-11-11, 168.3.0 / 169.4.0 until 2026-11-12
+    assert C.stage_schema() is not None and C.stage_schema()["contractVersion"] == "185.6.0"   # 185.2.0 until 2026-11-29, 184.3.2 until 2026-11-27, 182.3.2 until 2026-11-22, 180.4.0 until 2026-11-20, 171.0.0 until 2026-11-19, 149.1.0 until 2026-11-09, 161.0.0 until 2026-11-11, 168.3.0 / 169.4.0 until 2026-11-12
     assert surface("146.0.0")["schema"] == SCHEMA_146
 
 
@@ -338,4 +338,5 @@ def test_the_version_moved_past_v0_10_2():
     # tests/test_reextraction_182.py); 0.17.0 on 2026-11-22 (re-extracted at contract 184.3.2:
     # tests/test_reextraction_184.py)
     # 0.18.0 on 2026-11-27 (contract 185.2.0: the trade bracket, tests/test_contract_185.py)
-    assert 'version = "0.10.2"' not in text and 'version = "0.18.0"' in text
+    # 0.19.0 on 2026-11-29 (contract 185.6.0: the ACTIVATION axis, tests/test_contract_185_6.py)
+    assert 'version = "0.10.2"' not in text and 'version = "0.19.0"' in text

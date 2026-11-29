@@ -136,7 +136,7 @@ def cmd_recipe(a) -> int:
 
 3. Run the walk:
      python scripts/preflight.py run {a.body} --schema <step 1 file>
-   It checks the capture's fidelity first (the eight axes of 108.0.0; 25 platform section keys,
+   It checks the capture's fidelity first (the eight axes of 108.0.0, or the nine of 185.6.0; 25 platform section keys,
    13 timeframes), then walks every axis, writes the receipt under data/audit/,
    and prints the gate line.
 

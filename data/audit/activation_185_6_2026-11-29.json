@@ -1,0 +1,1364 @@
+{
+ "_what": "Contract 185.6.0 (build 105cd991): what the live stage says of the ACTIVATION axis, measured 2026-11-29 05:38:34Z - 05:58:35Z on ONE create draft (strategyId omitted on the first stage, draftVersion 0; minted 73935f42-ab7a-461f-8981-a4d1e6ae6b73), versions 1 - 89, discarded at draftVersion 89 and read back null (draft null, draftVersion 0, committedRevision null); never committed. The first stage sent IDENTITY {name 'OMEGA-TEST 185.6 probe a0'}, TIMEFRAME_PROFILE {timeframe 4h} and ACTIVATION; every later stage sent ACTIVATION alone. `hand` were sent one by one through the session's connector; `matrix`, `unions` and `others` by a session script over mcporter (GET /mcp/version 185.6.0 / 105cd991 before and after).",
+ "contractVersion": "185.6.0",
+ "buildSha": "105cd991facf968f6ad22905c80b18118a6b6966",
+ "measuredAt": {
+  "from": "2026-11-29T05:38:34Z",
+  "to": "2026-11-29T05:58:35Z"
+ },
+ "observations": [
+  "every rule refusal writes the draft and comes back in diagnostics.errors: code VALIDATION_ERROR, field 'activation' (no deeper path), details null; one error at a time, the regime gate's before the schedule's",
+  "the regime gate's rules hold with the gate OFF (c1, c2, `others`: disabled, floor never emitted), and so do a window's (c3); only 'The schedule gate is on and holds no window' reads the switch (b6 against the default)",
+  "regimes: at least one, never 'fallback' (which the schema's enum serves), each once; volatilities: at least one, each once",
+  "minConviction null is accepted; a named floor must be a level the listed structures and volatility levels emit: the union over the listed pairs (`unions`), and 'uncertain' is emitted by none of the twelve",
+  "a window: at least one hour and one weekday, hours 0 - 23 (0 and 23 accepted, 24 refused), weekdays 0 - 6 (0 and 6 accepted, 7 refused), each once; two identical windows are accepted (b14)",
+  "duringWarnings run / pause / only are all accepted",
+  "the platform's own policy as get_strategy serves it on a strategy that never staged one (VWAP Reject 4h, 5b2406f7, revision 4) stages clean and reads back as sent",
+  "NOT measured: a negative hour or weekday, an upper bound on the number of windows, which weekday 0 is"
+ ],
+ "platformDefault": {
+  "regime": {
+   "enabled": false,
+   "regimes": [
+    "bull_trend",
+    "bear_trend",
+    "bull_range",
+    "bear_range"
+   ],
+   "minConviction": null,
+   "volatilities": [
+    "contracting",
+    "normal",
+    "expanding"
+   ],
+   "duringWarnings": "run"
+  },
+  "schedule": {
+   "enabled": false,
+   "windows": []
+  }
+ },
+ "convictionEmitted": {
+  "bull_trend|contracting": [
+   "low",
+   "medium"
+  ],
+  "bull_trend|normal": [
+   "medium",
+   "high"
+  ],
+  "bull_trend|expanding": [
+   "high",
+   "maximum"
+  ],
+  "bear_trend|contracting": [
+   "low",
+   "medium"
+  ],
+  "bear_trend|normal": [
+   "medium",
+   "high"
+  ],
+  "bear_trend|expanding": [
+   "high",
+   "maximum"
+  ],
+  "bull_range|contracting": [
+   "medium",
+   "high"
+  ],
+  "bull_range|normal": [
+   "medium",
+   "high"
+  ],
+  "bull_range|expanding": [
+   "medium",
+   "high"
+  ],
+  "bear_range|contracting": [
+   "medium",
+   "high"
+  ],
+  "bear_range|normal": [
+   "medium",
+   "high"
+  ],
+  "bear_range|expanding": [
+   "medium",
+   "high"
+  ]
+ },
+ "hand": [
+  {
+   "case": "a0",
+   "at": "2026-11-29T05:38:34Z",
+   "sent": {
+    "regime": {
+     "enabled": true,
+     "regimes": [
+      "bull_trend"
+     ],
+     "minConviction": "high",
+     "volatilities": [
+      "normal"
+     ],
+     "duringWarnings": "pause"
+    },
+    "schedule": {
+     "enabled": true,
+     "windows": [
+      {
+       "hours": [
+        13,
+        14
+       ],
+       "days": [
+        1,
+        2
+       ]
+      }
+     ]
+    }
+   },
+   "answer": "no error (warnings: NO_ENTRY_CONDITION alone)"
+  },
+  {
+   "case": "b1",
+   "at": "2026-11-29T05:38:48Z",
+   "sent": {
+    "regime": {
+     "enabled": true,
+     "regimes": [],
+     "minConviction": null,
+     "volatilities": [],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": true,
+     "windows": []
+    }
+   },
+   "answer": "The regime gate lists at least one market structure"
+  },
+  {
+   "case": "b2",
+   "at": "2026-11-29T05:38:59Z",
+   "sent": {
+    "regime": {
+     "enabled": true,
+     "regimes": [
+      "fallback"
+     ],
+     "minConviction": null,
+     "volatilities": [],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": true,
+     "windows": []
+    }
+   },
+   "answer": "The regime gate cannot list the fallback structure"
+  },
+  {
+   "case": "b3",
+   "at": "2026-11-29T05:39:07Z",
+   "sent": {
+    "regime": {
+     "enabled": true,
+     "regimes": [
+      "bull_trend",
+      "bull_trend"
+     ],
+     "minConviction": null,
+     "volatilities": [],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": true,
+     "windows": []
+    }
+   },
+   "answer": "The regime gate lists each market structure once"
+  },
+  {
+   "case": "b4",
+   "at": "2026-11-29T05:39:17Z",
+   "sent": {
+    "regime": {
+     "enabled": true,
+     "regimes": [
+      "bull_trend"
+     ],
+     "minConviction": null,
+     "volatilities": [],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": true,
+     "windows": []
+    }
+   },
+   "answer": "The regime gate lists at least one volatility level"
+  },
+  {
+   "case": "b5",
+   "at": "2026-11-29T05:39:26Z",
+   "sent": {
+    "regime": {
+     "enabled": true,
+     "regimes": [
+      "bull_trend"
+     ],
+     "minConviction": null,
+     "volatilities": [
+      "normal",
+      "normal"
+     ],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": true,
+     "windows": []
+    }
+   },
+   "answer": "The regime gate lists each volatility level once"
+  },
+  {
+   "case": "b6",
+   "at": "2026-11-29T05:39:35Z",
+   "sent": {
+    "regime": {
+     "enabled": true,
+     "regimes": [
+      "bull_trend"
+     ],
+     "minConviction": null,
+     "volatilities": [
+      "normal"
+     ],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": true,
+     "windows": []
+    }
+   },
+   "answer": "The schedule gate is on and holds no window"
+  },
+  {
+   "case": "b7",
+   "at": "2026-11-29T05:39:44Z",
+   "sent": {
+    "regime": {
+     "enabled": true,
+     "regimes": [
+      "bull_trend"
+     ],
+     "minConviction": null,
+     "volatilities": [
+      "normal"
+     ],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": true,
+     "windows": [
+      {
+       "hours": [],
+       "days": []
+      }
+     ]
+    }
+   },
+   "answer": "Window 1: choose at least one hour"
+  },
+  {
+   "case": "b8",
+   "at": "2026-11-29T05:39:55Z",
+   "sent": {
+    "regime": {
+     "enabled": true,
+     "regimes": [
+      "bull_trend"
+     ],
+     "minConviction": null,
+     "volatilities": [
+      "normal"
+     ],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": true,
+     "windows": [
+      {
+       "hours": [
+        0,
+        23
+       ],
+       "days": []
+      }
+     ]
+    }
+   },
+   "answer": "Window 1: choose at least one weekday"
+  },
+  {
+   "case": "b9",
+   "at": "2026-11-29T05:40:05Z",
+   "sent": {
+    "regime": {
+     "enabled": true,
+     "regimes": [
+      "bull_trend"
+     ],
+     "minConviction": null,
+     "volatilities": [
+      "normal"
+     ],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": true,
+     "windows": [
+      {
+       "hours": [
+        0,
+        23
+       ],
+       "days": [
+        0,
+        6
+       ]
+      }
+     ]
+    }
+   },
+   "answer": "no error (warnings: NO_ENTRY_CONDITION alone)"
+  },
+  {
+   "case": "b10",
+   "at": "2026-11-29T05:40:17Z",
+   "sent": {
+    "regime": {
+     "enabled": true,
+     "regimes": [
+      "bull_trend"
+     ],
+     "minConviction": null,
+     "volatilities": [
+      "normal"
+     ],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": true,
+     "windows": [
+      {
+       "hours": [
+        24
+       ],
+       "days": [
+        7
+       ]
+      }
+     ]
+    }
+   },
+   "answer": "Window 1: an hour is a whole UTC hour from 0 to 23"
+  },
+  {
+   "case": "b11",
+   "at": "2026-11-29T05:40:30Z",
+   "sent": {
+    "regime": {
+     "enabled": true,
+     "regimes": [
+      "bull_trend"
+     ],
+     "minConviction": null,
+     "volatilities": [
+      "normal"
+     ],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": true,
+     "windows": [
+      {
+       "hours": [
+        5
+       ],
+       "days": [
+        7
+       ]
+      }
+     ]
+    }
+   },
+   "answer": "Window 1: a weekday is a UTC weekday from 0 to 6"
+  },
+  {
+   "case": "b12",
+   "at": "2026-11-29T05:40:40Z",
+   "sent": {
+    "regime": {
+     "enabled": true,
+     "regimes": [
+      "bull_trend"
+     ],
+     "minConviction": null,
+     "volatilities": [
+      "normal"
+     ],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": true,
+     "windows": [
+      {
+       "hours": [
+        5,
+        5
+       ],
+       "days": [
+        1,
+        1
+       ]
+      },
+      {
+       "hours": [
+        5
+       ],
+       "days": [
+        1
+       ]
+      }
+     ]
+    }
+   },
+   "answer": "Window 1: each hour is listed once"
+  },
+  {
+   "case": "b13",
+   "at": "2026-11-29T05:40:50Z",
+   "sent": {
+    "regime": {
+     "enabled": true,
+     "regimes": [
+      "bull_trend"
+     ],
+     "minConviction": null,
+     "volatilities": [
+      "normal"
+     ],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": true,
+     "windows": [
+      {
+       "hours": [
+        5
+       ],
+       "days": [
+        1,
+        1
+       ]
+      },
+      {
+       "hours": [
+        5
+       ],
+       "days": [
+        1
+       ]
+      }
+     ]
+    }
+   },
+   "answer": "Window 1: each weekday is listed once"
+  },
+  {
+   "case": "b14",
+   "at": "2026-11-29T05:41:00Z",
+   "sent": {
+    "regime": {
+     "enabled": true,
+     "regimes": [
+      "bull_trend"
+     ],
+     "minConviction": null,
+     "volatilities": [
+      "normal"
+     ],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": true,
+     "windows": [
+      {
+       "hours": [
+        5
+       ],
+       "days": [
+        1
+       ]
+      },
+      {
+       "hours": [
+        5
+       ],
+       "days": [
+        1
+       ]
+      }
+     ]
+    }
+   },
+   "answer": "no error (warnings: NO_ENTRY_CONDITION alone)"
+  },
+  {
+   "case": "c1",
+   "at": "2026-11-29T05:41:10Z",
+   "sent": {
+    "regime": {
+     "enabled": false,
+     "regimes": [],
+     "minConviction": null,
+     "volatilities": [],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": false,
+     "windows": [
+      {
+       "hours": [
+        24
+       ],
+       "days": []
+      }
+     ]
+    }
+   },
+   "answer": "The regime gate lists at least one market structure"
+  },
+  {
+   "case": "c2",
+   "at": "2026-11-29T05:41:20Z",
+   "sent": {
+    "regime": {
+     "enabled": false,
+     "regimes": [
+      "bear_range"
+     ],
+     "minConviction": "uncertain",
+     "volatilities": [
+      "expanding"
+     ],
+     "duringWarnings": "only"
+    },
+    "schedule": {
+     "enabled": false,
+     "windows": [
+      {
+       "hours": [
+        24
+       ],
+       "days": []
+      }
+     ]
+    }
+   },
+   "answer": "The conviction floor uncertain is never emitted for the listed structures and volatility levels; they emit medium, high"
+  },
+  {
+   "case": "c3",
+   "at": "2026-11-29T05:58:35Z",
+   "sent": {
+    "regime": {
+     "enabled": false,
+     "regimes": [
+      "bear_range"
+     ],
+     "minConviction": null,
+     "volatilities": [
+      "expanding"
+     ],
+     "duringWarnings": "only"
+    },
+    "schedule": {
+     "enabled": false,
+     "windows": [
+      {
+       "hours": [
+        24
+       ],
+       "days": []
+      }
+     ]
+    }
+   },
+   "answer": "Window 1: an hour is a whole UTC hour from 0 to 23"
+  }
+ ],
+ "matrix": {
+  "bull_trend|contracting": {
+   "maximum": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor maximum is never emitted for the listed structures and volatility levels; they emit low, medium",
+     "details": null
+    }
+   ],
+   "high": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor high is never emitted for the listed structures and volatility levels; they emit low, medium",
+     "details": null
+    }
+   ],
+   "medium": [],
+   "low": [],
+   "uncertain": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor uncertain is never emitted for the listed structures and volatility levels; they emit low, medium",
+     "details": null
+    }
+   ]
+  },
+  "bull_trend|normal": {
+   "maximum": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor maximum is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ],
+   "high": [],
+   "medium": [],
+   "low": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor low is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ],
+   "uncertain": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor uncertain is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ]
+  },
+  "bull_trend|expanding": {
+   "maximum": [],
+   "high": [],
+   "medium": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor medium is never emitted for the listed structures and volatility levels; they emit high, maximum",
+     "details": null
+    }
+   ],
+   "low": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor low is never emitted for the listed structures and volatility levels; they emit high, maximum",
+     "details": null
+    }
+   ],
+   "uncertain": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor uncertain is never emitted for the listed structures and volatility levels; they emit high, maximum",
+     "details": null
+    }
+   ]
+  },
+  "bear_trend|contracting": {
+   "maximum": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor maximum is never emitted for the listed structures and volatility levels; they emit low, medium",
+     "details": null
+    }
+   ],
+   "high": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor high is never emitted for the listed structures and volatility levels; they emit low, medium",
+     "details": null
+    }
+   ],
+   "medium": [],
+   "low": [],
+   "uncertain": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor uncertain is never emitted for the listed structures and volatility levels; they emit low, medium",
+     "details": null
+    }
+   ]
+  },
+  "bear_trend|normal": {
+   "maximum": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor maximum is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ],
+   "high": [],
+   "medium": [],
+   "low": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor low is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ],
+   "uncertain": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor uncertain is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ]
+  },
+  "bear_trend|expanding": {
+   "maximum": [],
+   "high": [],
+   "medium": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor medium is never emitted for the listed structures and volatility levels; they emit high, maximum",
+     "details": null
+    }
+   ],
+   "low": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor low is never emitted for the listed structures and volatility levels; they emit high, maximum",
+     "details": null
+    }
+   ],
+   "uncertain": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor uncertain is never emitted for the listed structures and volatility levels; they emit high, maximum",
+     "details": null
+    }
+   ]
+  },
+  "bull_range|contracting": {
+   "maximum": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor maximum is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ],
+   "high": [],
+   "medium": [],
+   "low": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor low is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ],
+   "uncertain": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor uncertain is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ]
+  },
+  "bull_range|normal": {
+   "maximum": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor maximum is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ],
+   "high": [],
+   "medium": [],
+   "low": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor low is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ],
+   "uncertain": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor uncertain is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ]
+  },
+  "bull_range|expanding": {
+   "maximum": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor maximum is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ],
+   "high": [],
+   "medium": [],
+   "low": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor low is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ],
+   "uncertain": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor uncertain is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ]
+  },
+  "bear_range|contracting": {
+   "maximum": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor maximum is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ],
+   "high": [],
+   "medium": [],
+   "low": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor low is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ],
+   "uncertain": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor uncertain is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ]
+  },
+  "bear_range|normal": {
+   "maximum": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor maximum is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ],
+   "high": [],
+   "medium": [],
+   "low": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor low is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ],
+   "uncertain": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor uncertain is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ]
+  },
+  "bear_range|expanding": {
+   "maximum": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor maximum is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ],
+   "high": [],
+   "medium": [],
+   "low": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor low is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ],
+   "uncertain": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor uncertain is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ]
+  }
+ },
+ "unions": [
+  {
+   "regimes": [
+    "bull_trend",
+    "bear_trend",
+    "bull_range",
+    "bear_range"
+   ],
+   "volatilities": [
+    "contracting",
+    "normal",
+    "expanding"
+   ],
+   "minConviction": "maximum",
+   "answer": {
+    "errors": [],
+    "warnings": [
+     "NO_ENTRY_CONDITION"
+    ]
+   }
+  },
+  {
+   "regimes": [
+    "bull_trend",
+    "bear_trend",
+    "bull_range",
+    "bear_range"
+   ],
+   "volatilities": [
+    "contracting",
+    "normal",
+    "expanding"
+   ],
+   "minConviction": "uncertain",
+   "answer": {
+    "errors": [
+     {
+      "code": "VALIDATION_ERROR",
+      "field": "activation",
+      "message": "The conviction floor uncertain is never emitted for the listed structures and volatility levels; they emit low, medium, high, maximum",
+      "details": null
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "regimes": [
+    "bull_trend",
+    "bear_trend",
+    "bull_range",
+    "bear_range"
+   ],
+   "volatilities": [
+    "contracting",
+    "normal",
+    "expanding"
+   ],
+   "minConviction": "low",
+   "answer": {
+    "errors": [],
+    "warnings": [
+     "NO_ENTRY_CONDITION"
+    ]
+   }
+  },
+  {
+   "regimes": [
+    "bull_trend",
+    "bear_range"
+   ],
+   "volatilities": [
+    "contracting",
+    "expanding"
+   ],
+   "minConviction": "maximum",
+   "answer": {
+    "errors": [],
+    "warnings": [
+     "NO_ENTRY_CONDITION"
+    ]
+   }
+  },
+  {
+   "regimes": [
+    "bull_trend",
+    "bear_range"
+   ],
+   "volatilities": [
+    "contracting",
+    "expanding"
+   ],
+   "minConviction": "uncertain",
+   "answer": {
+    "errors": [
+     {
+      "code": "VALIDATION_ERROR",
+      "field": "activation",
+      "message": "The conviction floor uncertain is never emitted for the listed structures and volatility levels; they emit low, medium, high, maximum",
+      "details": null
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "regimes": [
+    "bull_trend",
+    "bear_range"
+   ],
+   "volatilities": [
+    "contracting",
+    "expanding"
+   ],
+   "minConviction": "low",
+   "answer": {
+    "errors": [],
+    "warnings": [
+     "NO_ENTRY_CONDITION"
+    ]
+   }
+  }
+ ],
+ "others": [
+  {
+   "case": "null floor, all",
+   "sent": {
+    "regime": {
+     "enabled": true,
+     "regimes": [
+      "bull_trend",
+      "bear_trend",
+      "bull_range",
+      "bear_range"
+     ],
+     "minConviction": null,
+     "volatilities": [
+      "contracting",
+      "normal",
+      "expanding"
+     ],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": false,
+     "windows": []
+    }
+   },
+   "answer": {
+    "errors": [],
+    "warnings": [
+     "NO_ENTRY_CONDITION"
+    ]
+   }
+  },
+  {
+   "case": "warnings pause",
+   "sent": {
+    "regime": {
+     "enabled": true,
+     "regimes": [
+      "bull_trend",
+      "bear_trend",
+      "bull_range",
+      "bear_range"
+     ],
+     "minConviction": null,
+     "volatilities": [
+      "contracting",
+      "normal",
+      "expanding"
+     ],
+     "duringWarnings": "pause"
+    },
+    "schedule": {
+     "enabled": false,
+     "windows": []
+    }
+   },
+   "answer": {
+    "errors": [],
+    "warnings": [
+     "NO_ENTRY_CONDITION"
+    ]
+   }
+  },
+  {
+   "case": "warnings only",
+   "sent": {
+    "regime": {
+     "enabled": true,
+     "regimes": [
+      "bull_trend",
+      "bear_trend",
+      "bull_range",
+      "bear_range"
+     ],
+     "minConviction": null,
+     "volatilities": [
+      "contracting",
+      "normal",
+      "expanding"
+     ],
+     "duringWarnings": "only"
+    },
+    "schedule": {
+     "enabled": false,
+     "windows": []
+    }
+   },
+   "answer": {
+    "errors": [],
+    "warnings": [
+     "NO_ENTRY_CONDITION"
+    ]
+   }
+  },
+  {
+   "case": "disabled, floor never emitted",
+   "sent": {
+    "regime": {
+     "enabled": false,
+     "regimes": [
+      "bull_trend"
+     ],
+     "minConviction": "uncertain",
+     "volatilities": [
+      "normal"
+     ],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": false,
+     "windows": []
+    }
+   },
+   "answer": {
+    "errors": [
+     {
+      "code": "VALIDATION_ERROR",
+      "field": "activation",
+      "message": "The conviction floor uncertain is never emitted for the listed structures and volatility levels; they emit medium, high",
+      "details": null
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "case": "platform default as get_strategy serves it",
+   "sent": {
+    "regime": {
+     "enabled": false,
+     "regimes": [
+      "bull_trend",
+      "bear_trend",
+      "bull_range",
+      "bear_range"
+     ],
+     "minConviction": null,
+     "volatilities": [
+      "contracting",
+      "normal",
+      "expanding"
+     ],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": false,
+     "windows": []
+    }
+   },
+   "answer": {
+    "errors": [],
+    "warnings": [
+     "NO_ENTRY_CONDITION"
+    ]
+   }
+  }
+ ],
+ "readBack": {
+  "draftVersion": 88,
+  "committedRevision": null,
+  "ACTIVATION": {
+   "activation": {
+    "regime": {
+     "enabled": false,
+     "regimes": [
+      "bull_trend",
+      "bear_trend",
+      "bull_range",
+      "bear_range"
+     ],
+     "volatilities": [
+      "contracting",
+      "normal",
+      "expanding"
+     ],
+     "minConviction": null,
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": false,
+     "windows": []
+    }
+   }
+  },
+  "diff": [
+   {
+    "axis": "ACTIVATION",
+    "live": null,
+    "draft": {
+     "activation": {
+      "regime": {
+       "enabled": false,
+       "regimes": [
+        "bull_trend",
+        "bear_trend",
+        "bull_range",
+        "bear_range"
+       ],
+       "volatilities": [
+        "contracting",
+        "normal",
+        "expanding"
+       ],
+       "minConviction": null,
+       "duringWarnings": "run"
+      },
+      "schedule": {
+       "enabled": false,
+       "windows": []
+      }
+     }
+    },
+    "changes": [
+     {
+      "field": "activation.regime.enabled",
+      "fieldKey": "activation.regime.enabled",
+      "itemName": null,
+      "live": null,
+      "draft": false
+     },
+     {
+      "field": "activation.regime.regimes[0]",
+      "fieldKey": "activation.regime.regimes[]",
+      "itemName": null,
+      "live": null,
+      "draft": "bull_trend"
+     },
+     {
+      "field": "activation.regime.regimes[1]",
+      "fieldKey": "activation.regime.regimes[]",
+      "itemName": null,
+      "live": null,
+      "draft": "bear_trend"
+     },
+     {
+      "field": "activation.regime.regimes[2]",
+      "fieldKey": "activation.regime.regimes[]",
+      "itemName": null,
+      "live": null,
+      "draft": "bull_range"
+     },
+     {
+      "field": "activation.regime.regimes[3]",
+      "fieldKey": "activation.regime.regimes[]",
+      "itemName": null,
+      "live": null,
+      "draft": "bear_range"
+     },
+     {
+      "field": "activation.regime.volatilities[0]",
+      "fieldKey": "activation.regime.volatilities[]",
+      "itemName": null,
+      "live": null,
+      "draft": "contracting"
+     },
+     {
+      "field": "activation.regime.volatilities[1]",
+      "fieldKey": "activation.regime.volatilities[]",
+      "itemName": null,
+      "live": null,
+      "draft": "normal"
+     },
+     {
+      "field": "activation.regime.volatilities[2]",
+      "fieldKey": "activation.regime.volatilities[]",
+      "itemName": null,
+      "live": null,
+      "draft": "expanding"
+     },
+     {
+      "field": "activation.regime.duringWarnings",
+      "fieldKey": "activation.regime.duringWarnings",
+      "itemName": null,
+      "live": null,
+      "draft": "run"
+     },
+     {
+      "field": "activation.schedule.enabled",
+      "fieldKey": "activation.schedule.enabled",
+      "itemName": null,
+      "live": null,
+      "draft": false
+     }
+    ]
+   }
+  ],
+  "diagnostics": {
+   "errors": [],
+   "warnings": [
+    {
+     "code": "NO_ENTRY_CONDITION",
+     "field": null,
+     "message": "This strategy declares no required or verdict condition, so it never trades and never enters the arena. Add a required or verdict condition to let it qualify.",
+     "details": null
+    }
+   ]
+  }
+ }
+}
