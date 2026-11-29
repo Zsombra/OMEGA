@@ -30,6 +30,12 @@ DEFAULTS = json.loads((ROOT / tl.DEFAULT_PROBES).read_text(encoding="utf-8"))
 SIDES = ("LONG", "SHORT")
 
 
+def _s185_2() -> dict:
+    """The 185.2.0 capture (the pinned one until 2026-11-29; 185.6.0 since, tests/test_contract_185_6.py)."""
+    from tests.manifest_chain import surface
+    return json.loads((ROOT / surface("185.2.0")["schema"]).read_text(encoding="utf-8"))
+
+
 def _bracket(stop: dict, *legs: tuple) -> dict:
     """The same {stop, exitPlan} on both sides; each leg (R multiple | a level dict, closePct)."""
     targets = [{"method": ({"kind": "R_MULTIPLE", "multiple": r} if not isinstance(r, dict) else
@@ -70,11 +76,17 @@ def _tlp_valid(policy: dict) -> list[str]:
 
 # --- the pinned write surface ----------------------------------------------------------------------------------------
 def test_the_pinned_capture_is_185_2_0_and_its_stage_schema_is_the_live_one():
-    doc = stage_schema()
+    # 2026-11-29, contract 185.6.0 (OMEGA v0.19.0): the pinned capture is the 185.6.0 one; this test stays the record
+    # of the 185.2.0 capture, read by its version off the manifest (the fixture is that capture's stage input schema)
+    doc = _s185_2()
     assert (doc["contractVersion"], doc["buildSha"]) == ("185.2.0", "ede1fce51a498a371a21bad2511ac00036893356")
     assert (FIXTURE["contractVersion"], FIXTURE["buildSha"]) == (doc["contractVersion"], doc["buildSha"])
     assert doc["stage_strategy_draft"]["inputSchema"] == LIVE
     axis = LIVE["properties"]["axes"]["properties"]["TRADE_LEVEL_POLICY"]
+    # ... and 185.6.0 moved neither the axis nor the bracket's $def: the pinned capture serves both as 185.2.0 did
+    pinned = stage_schema()["stage_strategy_draft"]["inputSchema"]
+    assert pinned["properties"]["axes"]["properties"]["TRADE_LEVEL_POLICY"] == axis
+    assert pinned["$defs"]["directionTradeBracket"] == LIVE["$defs"]["directionTradeBracket"]
     assert axis["required"] == ["minAtrPct", "minStopLossAtrMultiple", "maxStopLossAtrMultiple", "minRiskRewardRatio",
                                 "tradeBracket"]
     assert "tradeLevelMenu" not in axis["properties"] and axis["additionalProperties"] is False
@@ -87,10 +99,14 @@ def test_the_pinned_capture_is_185_2_0_and_its_stage_schema_is_the_live_one():
         strategy = doc[tool]["outputSchema"]["properties"]["strategy"]
         assert "tradeBracket" in strategy["required"] and "tradeLevelMenu" not in strategy["properties"]
     manifest = json.loads((ROOT / "data/contract/_manifest.json").read_text(encoding="utf-8"))
-    ws = manifest["writeSurface"]
+    # 2026-11-29: the 185.6.0 block on top, this one its `supersedes` (one level deeper), found by version
+    from tests.manifest_chain import surface, versions
+    assert versions(manifest["writeSurface"])[:3] == ["185.6.0", "185.2.0", "184.3.2"]
+    ws = surface("185.2.0", manifest)
     assert (ws["servedContractVersion"], ws["supersedes"]["servedContractVersion"]) == ("185.2.0", "184.3.2")
     assert tl.MENU_SCHEMA == ws["supersedes"]["schema"] and tl.menu_schema()["contractVersion"] == "184.3.2"
-    assert 'version = "0.18.0"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    # 0.18.0 until 2026-11-29 (0.19.0 since, tests/test_contract_185_6.py)
+    assert 'version = "0.19.0"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
 
 
 @pytest.mark.parametrize("preset", sorted(PRESETS))

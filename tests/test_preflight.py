@@ -523,13 +523,17 @@ def _v91():
 
 def test_resolve_axes_reads_every_capture_shape():
     """The saved multi-tool file, a manager surface entry ({inputSchema}) and a ToolSearch
-    definition ({parameters}) resolve to the same eight axes (108.0.0)."""
+    definition ({parameters}) resolve to the same axes: the eight of 108.0.0 and, since the 185.6.0 capture
+    (2026-11-29, OMEGA v0.19.0), ACTIVATION - nine, in omega.generate.AXES's order."""
+    from omega.generate import AXES
+    assert P.AXES_185_6 == AXES and len(P.AXES_108) == 8
     saved = stage_schema()
     entry = saved["stage_strategy_draft"]
     toolsearch = {"name": "x", "parameters": entry["inputSchema"]}
     for d in (saved, entry, toolsearch):
         axes, root = P.resolve_axes(d)
-        assert set(axes) == set(P.AXES_108) == set(P.AXES_91) - {"SETUP_GATES", "SIGNAL_RULES"}
+        assert set(axes) == set(P.AXES_185_6) == (set(P.AXES_91) - {"SETUP_GATES", "SIGNAL_RULES"}) | {"ACTIVATION"}
+        assert set(P.AXES_108) == set(P.AXES_91) - {"SETUP_GATES", "SIGNAL_RULES"}
         assert root is entry["inputSchema"]
     with pytest.raises(P.UnsupportedSchema):
         P.resolve_axes({"name": "x"})
@@ -622,8 +626,18 @@ def test_fingerprint_axes_passes_the_saved_schema_and_flags_a_truncated_enum():
     assert f.cls == "TRANSCRIPTION_SUSPECT" and "REPORT" in f.path and f.verdict == "FAIL"
     missing = {k: v for k, v in axes.items() if k != "ENTRY"}
     assert any(f.path == "axes" for f in P.fingerprint_axes(missing, root, **kw))
-    # contract 108: no signalId check survives - the retired 91 capture now reads as the wrong axis set
+    # 2026-11-29, contract 185.6.0 (OMEGA v0.19.0): the pinned capture declares nine axes (ACTIVATION) and passes; so
+    # does the 185.2.0 capture with its eight; any other set - an axis too many, ACTIVATION in ENTRY's place - does not
+    assert set(axes) == set(P.AXES_185_6)
     import json as _json
+    at_185_2 = _json.loads((ROOT / "data/contract/stage_strategy_draft/schema_20261127T002954Z.json")
+                           .read_text(encoding="utf-8"))
+    axes_185_2, root_185_2 = P.resolve_axes(at_185_2)
+    assert set(axes_185_2) == set(P.AXES_108) and P.fingerprint_axes(axes_185_2, root_185_2, **kw) == []
+    extra = dict(axes, ORIGIN=axes["ENTRY"])
+    [f] = P.fingerprint_axes(extra, root, **kw)
+    assert f.path == "axes" and "nine of 185.6.0" in f.detail and f.verdict == "FAIL"
+    # contract 108: no signalId check survives - the retired 91 capture now reads as the wrong axis set
     old = _json.loads((ROOT / "data/contract/stage_strategy_draft/schema_20261005T194629Z.json")
                       .read_text(encoding="utf-8"))
     old_axes, old_root = P.resolve_axes(old)

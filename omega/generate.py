@@ -321,6 +321,12 @@ class Thesis:
     # `trade_level_menu` (contract 168 - 184, {stops, exitPlans} lists), removed rather than aliased: a menu cannot be
     # staged at 185, and a caller passing it gets a TypeError.
     trade_bracket: dict | None = None
+    # Contract 185.6.0 (OMEGA v0.19.0): the activation policy, exactly as the ACTIVATION axis takes it -
+    # {regime: {enabled, regimes, minConviction, volatilities, duringWarnings}, schedule: {enabled, windows}}, each
+    # window {hours, days} in UTC (omega/activation.py, judged whole by validate_activation). None means the axis is
+    # NOT staged: a new strategy holds the platform's own policy (both gates off - always on) and an update leaves the
+    # strategy's policy as it is. The platform stores the policy and, at 185.6.0, no deployment reads it yet.
+    activation: dict | None = None
     # Condition ROLES (EXIT_ROLES: "UP", "CORE_DOWN", ...) whose entry condition is also an
     # exit: each gains the v88 split, an exit rule CLOSE_ON_<key> closing the side its
     # verdict opposes (omega.conditions.close_on). Empty: every condition is an entry
@@ -396,7 +402,10 @@ ENTRY_MIRROR: dict = {"trigger": "ON_CANDLE_CLOSE"}
 # The eight axes of stage_strategy_draft at 108.0.0, in the order its description lists them, each written WHOLE
 # (data/contract/stage_strategy_draft/schema_20261010T215326Z.json). v108 refuses SIGNAL_RULES and SETUP_GATES "as
 # unrecognized keys"; SETUP_GATES' minAtrPct moved onto TRADE_LEVEL_POLICY. The ten axes of 91.0.0 are AXES_91.
-AXES = ("IDENTITY", "TIMEFRAME_PROFILE", "REPORT", "MARKET_READ", "CONDITIONS", "ENTRY",
+# Contract 185.6.0 (OMEGA v0.19.0): ACTIVATION, between CONDITIONS and ENTRY as the stage's `stagedAxes` enum orders it.
+# It is the one axis a plan stages ONLY when the thesis names it (Thesis.activation): omitted, a new strategy holds
+# the platform's own policy (both gates off) and an existing one keeps its own.
+AXES = ("IDENTITY", "TIMEFRAME_PROFILE", "REPORT", "MARKET_READ", "CONDITIONS", "ACTIVATION", "ENTRY",
         "TRADE_LEVEL_POLICY", "POSITION_MANAGEMENT")
 AXES_91 = ("IDENTITY", "TIMEFRAME_PROFILE", "REPORT", "MARKET_READ", "CONDITIONS", "ENTRY",
            "SETUP_GATES", "TRADE_LEVEL_POLICY", "POSITION_MANAGEMENT", "SIGNAL_RULES")
@@ -508,6 +517,10 @@ class StrategyPlan:
         # instead, judged by update_bracket_findings(current)
         findings = self.bracket_findings()
         out += [f"trade bracket {f.severity}: {f}" for f in findings]
+        out += [f"activation {f.severity}: {f}" for f in self.activation_findings()]
+        if self.thesis.activation is not None:
+            out.append("activation: the thesis's own policy, staged whole on ACTIVATION (stored; at contract 185.6.0 "
+                       "no deployment reads it yet)")
         bracket = self.trade_bracket()
         legs = ("" if any(f.severity == "error" for f in findings) or not isinstance(bracket, dict) else
                 " - " + "; ".join(f"{side} stop {json.dumps(bracket[side]['stop'])}, "
@@ -626,24 +639,34 @@ class StrategyPlan:
                                 sections=self._sections(), anchor=self.thesis.anchor,
                                 trailing_enabled=eff["trailingEnabled"])
 
+    def activation_findings(self) -> list:
+        """What the stage would say of this plan's activation policy, offline (omega.activation.validate_activation).
+        [] when the thesis names none: the axis is then not staged."""
+        from .activation import validate_activation
+        if self.thesis.activation is None:
+            return []
+        return validate_activation(self.thesis.activation)
+
     def menu_findings(self) -> list:
         """v0.18.0 alias of bracket_findings (the menu is gone at contract 185); removed in a later release."""
         return self.bracket_findings()
 
     def axes(self) -> dict:
         """The `axes` of a CREATE stage_strategy_draft request (no strategyId,
-        draftVersion 0): all eight axes, each WHOLE, keyed and shaped by the 108 schema
-        (data/contract/stage_strategy_draft/schema_20261010T215326Z.json). TRADE_LEVEL_POLICY
+        draftVersion 0): the eight axes of the 108 schema, always, each WHOLE and keyed and shaped by
+        the pinned capture - and ACTIVATION, the ninth (contract 185.6.0), ONLY when the thesis names a
+        policy (`Thesis.activation`; omitted, a new strategy holds the platform's own policy). The keys
+        come in AXES order. TRADE_LEVEL_POLICY
         carries minAtrPct beside the stop-loss multiples and the risk-reward minimum (v108)
-        and, since contract 168, the trade level menu (`tradeLevelMenu`, required; see
-        omega/trade_levels.py). The ten-axis v91 form (SETUP_GATES, SIGNAL_RULES) and the flat
-        compile body before it are in git history."""
+        and, since contract 185, the trade bracket (`tradeBracket`, required; `tradeLevelMenu` at
+        168 - 184; see omega/trade_levels.py). The ten-axis v91 form (SETUP_GATES, SIGNAL_RULES) and
+        the flat compile body before it are in git history."""
         from .execution import (PLATFORM_EXECUTION_DEFAULTS, POSITION_MANAGEMENT_DIALS,
                                 POSITION_MANAGEMENT_MIRROR, TRADE_LEVEL_DIALS)
         t = self.thesis
         # validated in critique(); keys are the API's own field names
         eff = {**PLATFORM_EXECUTION_DEFAULTS, **POSITION_MANAGEMENT_MIRROR, **(t.execution or {})}
-        return {
+        out = {
             "IDENTITY": {"name": t.name, "description": t.description, "tagline": t.tagline},
             "TIMEFRAME_PROFILE": {"timeframe": t.anchor},
             "REPORT": {"sections": self._sections()},
@@ -655,6 +678,10 @@ class StrategyPlan:
                                    "tradeBracket": self.trade_bracket()},
             "POSITION_MANAGEMENT": {k: eff[k] for k in POSITION_MANAGEMENT_DIALS},
         }
+        if t.activation is not None:
+            # contract 185.6.0: staged whole and only when the thesis names it; a copy, as written - never repaired
+            out["ACTIVATION"] = {"activation": copy.deepcopy(t.activation)}
+        return {axis: out[axis] for axis in AXES if axis in out}
 
     def axes_update(self, current: dict | None) -> dict:
         """The axes for staging this thesis into an EXISTING strategy's draft. Never ENTRY

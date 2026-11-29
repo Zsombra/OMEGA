@@ -19,6 +19,11 @@ The walk is unchanged (it reads whatever axes the capture declares); fingerprint
 checks a signalId enum, because there is none: with signal rules gone there is no signal parameter or signal id
 to check a body against. AXES_91 stays as history.
 
+Contract 185.6.0 (2026-11-29, OMEGA v0.19.0): the stage takes a NINTH axis, ACTIVATION (optional; between CONDITIONS
+and ENTRY in the stage's own axis enums). fingerprint_axes passes a capture declaring the eight of 108.0.0 (every
+capture from 108.0.0 to 185.2.0) or the nine of 185.6.0 (AXES_185_6), and nothing else. The walk is unchanged: a body
+without ACTIVATION is not a finding (an omitted axis keeps its value), one with it is walked against the axis's schema.
+
 The walker covers only the JSON-Schema subset the definitions use: properties /
 required / additionalProperties:false / enum / const / type / minimum / maximum /
 exclusiveMinimum / exclusiveMaximum / multipleOf / minLength / maxLength / minItems /
@@ -111,7 +116,7 @@ def resolve_request(definition: dict) -> tuple[dict, dict]:
 
 def resolve_axes(definition: dict) -> tuple[dict[str, dict], dict]:
     """The axis schemas of a stage_strategy_draft definition, keyed by axis name (ten at
-    91.0.0, eight at 108.0.0), plus the root every local $ref is relative to. This replaces resolve_arms:
+    91.0.0, eight at 108.0.0, nine at 185.6.0), plus the root every local $ref is relative to. This replaces resolve_arms:
     v85 split the flat CREATE/UPDATE body into axes, each staged WHOLE."""
     request, root = resolve_request(definition)
     axes = deref(request.get("properties", {}).get("axes", {}), root)
@@ -777,20 +782,25 @@ AXES_91 = ("IDENTITY", "TIMEFRAME_PROFILE", "REPORT", "MARKET_READ", "CONDITIONS
 # The eight axes of 108.0.0 (data/contract/stage_strategy_draft/schema_20261010T215326Z.json; README "Contract
 # history - v108": "stage_strategy_draft refuses the SIGNAL_RULES and SETUP_GATES axes as unrecognized keys").
 AXES_108 = tuple(a for a in AXES_91 if a not in ("SETUP_GATES", "SIGNAL_RULES"))
+# The nine axes of 185.6.0 (data/contract/stage_strategy_draft/schema_20261129T053712Z.json): the eight and ACTIVATION,
+# between CONDITIONS and ENTRY as the stage's `stagedAxes` enum orders it. The eight stood from 108.0.0 to 185.2.0.
+AXES_185_6 = (*AXES_108[:AXES_108.index("ENTRY")], "ACTIVATION", *AXES_108[AXES_108.index("ENTRY"):])
 
 
 def fingerprint_axes(axis_schemas: dict[str, dict], root: dict, *,
                      template_keys: set[str], timeframes: list[str]) -> list[Finding]:
     """Fidelity of a transcribed stage_strategy_draft capture against data the repo holds
     independently - the fingerprint_schema checks at their homes on the axes (REPORT,
-    TIMEFRAME_PROFILE) - plus the eight axes the 108.0.0 schema declares.
+    TIMEFRAME_PROFILE) - plus the axis set: the eight the 108.0.0 schema declares (every capture to 185.2.0) or the
+    nine of 185.6.0 (the eight and ACTIVATION). Any other set is TRANSCRIPTION_SUSPECT.
 
     Contract 108 (2026-10-11): the SIGNAL_RULES signalId check is retired with the axis - the
     stage serves no signal id, and no signal definition exists to check a parameter against."""
     out: list[Finding] = []
-    if set(axis_schemas) != set(AXES_108):
+    if set(axis_schemas) not in (set(AXES_108), set(AXES_185_6)):
         out.append(Finding("TRANSCRIPTION_SUSPECT", "axes",
-                           f"axes {sorted(axis_schemas)} are not the eight of 108.0.0; either "
+                           f"axes {sorted(axis_schemas)} are neither the eight of 108.0.0 (to 185.2.0) nor the nine "
+                           "of 185.6.0 (the eight and ACTIVATION); either "
                            "mistranscribed, or the platform's axis set moved - read the "
                            "changelog and re-capture before trusting the walk", "FAIL"))
     checks = (
