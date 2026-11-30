@@ -9,6 +9,12 @@ Contract 185.6.0 added one axis, between CONDITIONS and ENTRY: `ACTIVATION` = {a
 deployments carry their own regime and time rules until their game type is switched over" (the stage tool's
 description at 185.6.0). get_strategy and commit_strategy_draft serve it as `strategy.activation` (required).
 
+2026-11-30, contract 186.0.0 (OMEGA v0.20.0): the policy is LIVE. The description's sentence now reads "Radar
+deployments and Trade Arena matches follow the policy; Market Grid deployments still carry their own regime and time
+rules": once committed, a policy decides when the agent runs on Radar and in the Arena - it is no longer stored only.
+No input or output schema moved (still nine axes), so this module judges and stages exactly as at 185.6.0; the rules
+below were measured at 185.6.0 and not re-measured at 186.0.0.
+
 The axis is optional on a stage and OMEGA stages it only when the thesis names a policy (Thesis.activation): a new
 strategy without it holds PLATFORM_ACTIVATION, the policy get_strategy serves on a strategy that never staged one.
 

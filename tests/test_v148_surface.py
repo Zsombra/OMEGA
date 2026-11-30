@@ -72,8 +72,8 @@ def test_the_capture_names_its_contract_build_and_source():
     # 2026-11-12: by version (tests/manifest_chain.py) - 171.0.0 on top that morning, then 169.4.0, 168.3.0, 161.0.0
     from tests.manifest_chain import surface as surface_of
     # 180.4.0 on top since 2026-11-19; 182.3.2 since 2026-11-20; 184.3.2 since 2026-11-22
-    # 185.2.0 since 2026-11-27; 185.6.0 since 2026-11-29
-    assert _j(CONTRACT_DIR / "_manifest.json")["writeSurface"]["servedContractVersion"] == "185.6.0"
+    # 185.2.0 since 2026-11-27; 185.6.0 since 2026-11-29; 186.0.0 since 2026-11-30
+    assert _j(CONTRACT_DIR / "_manifest.json")["writeSurface"]["servedContractVersion"] == "186.0.0"
     surface = surface_of("168.3.0")
     assert [surface["servedContractVersion"], surface["supersedes"]["servedContractVersion"],
             surface["supersedes"]["supersedes"]["servedContractVersion"]] == ["168.3.0", "161.0.0", "149.1.0"]

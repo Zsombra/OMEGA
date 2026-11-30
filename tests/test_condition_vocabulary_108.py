@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # 108.0.0 one are kept below as history).
 # 161.0.0 (2026-11-09): the manifest names the 161.0.0 capture (build ab5b6252); the 149.1.0 one it supersedes stays below.
 # 2026-11-11: the pinned capture is 168.3.0 (schema_20261111T213257Z.json); 161.0.0 was schema_20261109T162100Z.json
-SCHEMA = ROOT / "data/contract/stage_strategy_draft/schema_20261129T053712Z.json"   # 185.6.0 since 2026-11-29; 185.2.0 (schema_20261127T002954Z) since 2026-11-27; 184.3.2 (schema_20261122T045517Z) since 2026-11-22; 182.3.2 (schema_20261120T142253Z) since 2026-11-20; 180.4.0 (schema_20261119T202415Z) since 2026-11-19; 171.0.0 since 2026-11-12 (169.4.0 that morning)
+SCHEMA = ROOT / "data/contract/stage_strategy_draft/schema_20261130T035112Z.json"   # 186.0.0 since 2026-11-30; 185.6.0 (schema_20261129T053712Z) since 2026-11-29; 185.2.0 (schema_20261127T002954Z) since 2026-11-27; 184.3.2 (schema_20261122T045517Z) since 2026-11-22; 182.3.2 (schema_20261120T142253Z) since 2026-11-20; 180.4.0 (schema_20261119T202415Z) since 2026-11-19; 171.0.0 since 2026-11-12 (169.4.0 that morning)
 SCHEMA_161 = ROOT / "data/contract/stage_strategy_draft/schema_20261109T162100Z.json"
 SCHEMA_149 = ROOT / "data/contract/stage_strategy_draft/schema_20261105T181932Z.json"
 SCHEMA_148 = ROOT / "data/contract/stage_strategy_draft/schema_20261105T093843Z.json"
@@ -79,7 +79,7 @@ def test_the_stored_inventory_is_the_schemas_derivation():
 
 def test_the_inventory_names_its_source_by_path_and_hash():
     assert CV.schema_path() == SCHEMA
-    assert V["source"] == {"schema": "data/contract/stage_strategy_draft/schema_20261129T053712Z.json",
+    assert V["source"] == {"schema": "data/contract/stage_strategy_draft/schema_20261130T035112Z.json",
                            # 161.0.0 (2026-11-09): was 149.1.0 / build aa4ab640 (schema_20261105T181932Z.json)
                            # 168.3.0 (2026-11-11): was 161.0.0 / build ab5b6252 (schema_20261109T162100Z.json)
                            # 169.4.0 (2026-11-12): was 168.3.0 / build af8b2c96 (schema_20261111T213257Z.json); the
@@ -96,8 +96,10 @@ def test_the_inventory_names_its_source_by_path_and_hash():
                            # read roster gained two keys, the trade bracket replaced the menu (not the grammar)
                            # 185.6.0 (2026-11-29): was 185.2.0 / build ede1fce5 (schema_20261127T002954Z.json); the
                            # stage gained the optional ACTIVATION axis, the condition grammar did not move
-                           "sha256": CV.sha256(SCHEMA), "contractVersion": "185.6.0",
-                           "buildSha": "105cd991facf968f6ad22905c80b18118a6b6966",
+                           # 186.0.0 (2026-11-30): was 185.6.0 / build 105cd991 (schema_20261129T053712Z.json); one
+                           # sentence of the stage's description moved, no schema did
+                           "sha256": CV.sha256(SCHEMA), "contractVersion": "186.0.0",
+                           "buildSha": "05dfa0aa98a3e766ce46bd18bba1a5511e929604",
                            "observedAt": DOC["observedAt"]}
 
 

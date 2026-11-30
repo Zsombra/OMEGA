@@ -246,6 +246,7 @@ SCHEMA_182 = "data/contract/stage_strategy_draft/schema_20261120T142253Z.json"  
 SCHEMA_184 = "data/contract/stage_strategy_draft/schema_20261122T045517Z.json"    # 184.3.2 (2026-11-22)
 SCHEMA_185 = "data/contract/stage_strategy_draft/schema_20261127T002954Z.json"    # 185.2.0 (2026-11-27)
 SCHEMA_185_6 = "data/contract/stage_strategy_draft/schema_20261129T053712Z.json"  # 185.6.0 (2026-11-29)
+SCHEMA_186 = "data/contract/stage_strategy_draft/schema_20261130T035112Z.json"    # 186.0.0 (2026-11-30)
 
 
 def test_manifest_names_the_v108_draft_schema_and_keeps_the_v91_one_as_history():
@@ -272,6 +273,15 @@ def test_manifest_names_the_v108_draft_schema_and_keeps_the_v91_one_as_history()
     # ede1fce5): TRADE_LEVEL_POLICY requires tradeBracket in place of tradeLevelMenu - the 184.3.2 block its `supersedes`
     # 2026-11-29, contract 185.6.0 (OMEGA v0.19.0): the 185.6.0 capture (live listing 05:37Z, build 105cd991): the
     # stage takes the optional ACTIVATION axis - the 185.2.0 block its `supersedes`, every older block one level deeper
+    # 2026-11-30, contract 186.0.0 (OMEGA v0.20.0): the 186.0.0 capture (live listing 03:51Z, build 05dfa0aa): one
+    # sentence of the stage's description moved (the activation policy is followed by Radar and the Arena), no schema
+    # did - the 185.6.0 block its `supersedes`, every older block one level deeper
+    assert ws["servedContractVersion"] == "186.0.0"
+    assert ws["buildSha"] == "05dfa0aa98a3e766ce46bd18bba1a5511e929604" and ws["notedAt"] == "2026-11-30"
+    assert ws["schema"] == SCHEMA_186 and (ROOT / ws["schema"]).is_file()
+    top_186 = json.loads((ROOT / SCHEMA_186).read_text(encoding="utf-8"))
+    assert (top_186["contractVersion"], top_186["buildSha"]) == (ws["servedContractVersion"], ws["buildSha"])
+    ws = ws["supersedes"]
     assert ws["servedContractVersion"] == "185.6.0"
     assert ws["buildSha"] == "105cd991facf968f6ad22905c80b18118a6b6966" and ws["notedAt"] == "2026-11-29"
     assert ws["schema"] == SCHEMA_185_6 and (ROOT / ws["schema"]).is_file()
@@ -384,7 +394,8 @@ def test_manifest_names_the_v108_draft_schema_and_keeps_the_v91_one_as_history()
     # 2026-11-22, contract 184.3.2 (extraction 20261122): 184.3.2 on top, 182.3.2 its `supersedes`
     assert manifest["servedContractVersion"] == "184.3.2" and manifest["extractedOn"] == "2026-11-22"
     index = json.loads((ROOT / "data/contract/metrics/_index.json").read_text(encoding="utf-8"))
-    # (2026-11-29: the write surface is 185.6.0's, again with no hint re-read - the extraction block did not move)
+    # (2026-11-29: the write surface is 185.6.0's, again with no hint re-read - the extraction block did not move;
+    # 2026-11-30: 186.0.0's, the same)
     # the hints are of the 184.3.2 build; since 2026-11-27 the write surface is 185.2.0's (no hint re-read), so the index
     # matches the write-surface block of the extraction's own contract
     from tests.manifest_chain import surface
@@ -431,7 +442,8 @@ def test_the_named_v108_schema_holds_the_draft_tools_and_the_eight_axes():
     # six tools byte-identical again; 2026-11-27: the 185.2.0 one (TRADE_LEVEL_POLICY's bracket, the same eight axes)
     # 2026-11-29, contract 185.6.0 (OMEGA v0.19.0): the 185.6.0 one - NINE axes, the eight and the optional ACTIVATION;
     # the 185.2.0 capture (history) holds the eight
-    assert doc["contractVersion"] == "185.6.0"
+    # 2026-11-30, contract 186.0.0 (OMEGA v0.20.0): the 186.0.0 one - the same nine, no input schema moved
+    assert doc["contractVersion"] == "186.0.0"
     assert V108_TOOLS <= set(doc)
     # v111: no `request` envelope - axes is a top-level argument of stage_strategy_draft
     assert "request" not in doc["stage_strategy_draft"]["inputSchema"]["properties"]
@@ -455,7 +467,7 @@ def test_a_body_with_the_platform_activation_policy_walks_the_185_6_schema_clean
     from omega import preflight as P
     from omega.activation import PLATFORM_ACTIVATION
     from omega.generate import AXES
-    assert C.stage_schema()["contractVersion"] == "185.6.0"
+    assert C.stage_schema()["contractVersion"] == "186.0.0"      # 185.6.0 until 2026-11-30 (the same input schema)
     current = C.stage_schema()["stage_strategy_draft"]["inputSchema"]
     roster = P.read_roster(C.stage_schema())
     without = {"draftVersion": 0, "axes": plan(PRESETS[preset]).axes()}
@@ -541,7 +553,8 @@ def test_the_emitted_body_is_the_flat_v111_stage_and_walks_clean(tmp_path, prese
     # carries - omega.trade_levels follows the pinned schema)
     # 180.4.0 since 2026-11-19; 182.3.2 since 2026-11-20; 184.3.2 since 2026-11-22
     # 185.2.0 since 2026-11-27 (the key is `tradeBracket`); 185.6.0 since 2026-11-29 (no ACTIVATION axis in the body)
-    assert C.stage_schema()["contractVersion"] == "185.6.0" and _fails(P.diff_schema(body, current, current)) == []
+    # 186.0.0 since 2026-11-30
+    assert C.stage_schema()["contractVersion"] == "186.0.0" and _fails(P.diff_schema(body, current, current)) == []
     pre_168 = _without_trade_level_menu(body)
     assert _fails(P.diff_schema(pre_168, current, current)) == [("MISSING_REQUIRED", MENU_PATH)]
     root = json.loads((ROOT / SCHEMA_146).read_text(encoding="utf-8"))["stage_strategy_draft"]["inputSchema"]
