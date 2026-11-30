@@ -50,21 +50,26 @@ def _results():
 # --- the extraction -------------------------------------------------------------------------------------------------
 def test_the_extraction_and_the_write_surface_are_184_3_2():
     from tests.manifest_chain import versions
-    assert versions(MANIFEST)[:2] == ["184.3.2", "182.3.2"]
+    assert versions(MANIFEST)[:3] == ["187.1.0", "184.3.2", "182.3.2"]   # 2026-11-30: the 187.1.0 extraction on top
     # 185.2.0 on top of the write surface since 2026-11-27 (the corpus stays the 184.3.2 extraction)
     # 185.6.0 on top of that since 2026-11-29 (OMEGA v0.19.0; still the 184.3.2 extraction)
     # 186.0.0 on top of that since 2026-11-30 (OMEGA v0.20.0; still the 184.3.2 extraction)
     # 187.0.0 on top of that since 2026-11-30 (OMEGA v0.21.0; still the 184.3.2 extraction)
-    assert versions(MANIFEST["writeSurface"])[:6] == ["187.0.0", "186.0.0", "185.6.0", "185.2.0", "184.3.2", "182.3.2"]
+    # 187.1.0 on top of that since 2026-11-30 (OMEGA v0.22.0; the extraction is the 187.1.0 one too)
+    assert versions(MANIFEST["writeSurface"])[:7] == ["187.1.0", "187.0.0", "186.0.0", "185.6.0", "185.2.0", "184.3.2",
+                                                      "182.3.2"]
     from tests.manifest_chain import surface
     assert surface("184.3.2", MANIFEST)["buildSha"] == RECORD["buildSha"]
     assert _s184()["contractVersion"] == RECORD["contractVersion"] == "184.3.2"
     index = json.loads((ROOT / "data/contract/metrics/_index.json").read_text(encoding="utf-8"))
-    assert (index["contractVersion"], index["buildSha"], index["metricCount"]) == ("184.3.2", RECORD["buildSha"], 586)
+    # 2026-11-30: the index is the 187.1.0 extraction's (588); the 184.3.2 one is the archived batches (586 records)
+    assert (index["contractVersion"], index["metricCount"]) == ("187.1.0", 588)
+    assert sum(len(json.loads(p.read_text(encoding="utf-8"))) for p in sorted(
+        (ROOT / "data/contract/metrics/archive_20261122_extraction").glob("_batch*.json"))) == 586
     # 0.17.0 until 2026-11-27 (0.18.0 since, tests/test_contract_185.py); 0.19.0 since 2026-11-29
     # (tests/test_contract_185_6.py); 0.20.0 since 2026-11-30 (tests/test_contract_186.py); 0.21.0 since 2026-11-30
     # (tests/test_contract_187.py)
-    assert 'version = "0.21.0"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert 'version = "0.22.0"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
 
 
 def test_the_six_draft_tools_did_not_move():
@@ -87,7 +92,7 @@ def test_of_the_ten_other_authoring_tools_the_trade_level_preview_alone_moved():
     assert side["liveListSha256"] == _s184()["liveListSha256"]                   # one list wrote both
     new = side["tools"]
     old = json.loads((ROOT / surface("182.3.2", MANIFEST)["authoringTools"]["schema"]).read_text(encoding="utf-8"))["tools"]
-    assert set(new) == set(old) == set(cws.AUTHORING_TOOLS)
+    assert set(new) == set(old) == set(cws.AUTHORING_TOOLS[:10])   # the ten of that pass
     moved = {(t, part) for t in new for part in ("description", "inputSchema", "outputSchema", "annotations")
              if old[t][part] != new[t][part]}
     assert moved == {("preview_strategy_trade_levels", "description"), ("preview_strategy_trade_levels", "outputSchema")}
@@ -122,9 +127,9 @@ def test_five_glosses_moved_in_the_corpus_and_nothing_else():
         assert stored["gloss"] == gloss["at184_3_2"]
     archived = {r["metric"]: r for p in sorted((ROOT / "data/contract/metrics/archive_20261120_extraction").glob("_batch*.json"))
                 for r in json.loads(p.read_text(encoding="utf-8"))}
-    now = {r["metric"]: r for p in sorted((ROOT / "data/contract/metrics").glob("_batch*.json"))
+    now = {r["metric"]: r for p in sorted((ROOT / "data/contract/metrics/archive_20261122_extraction").glob("_batch*.json"))
            for r in json.loads(p.read_text(encoding="utf-8"))}
-    assert set(archived) == set(now) == set(load().metrics) and len(now) == 586
+    assert set(archived) == set(now) <= set(load().metrics) and len(now) == 586   # `now` is the 184.3.2 batches, archived 2026-11-30 by the 187.1.0 re-extraction
     for metric, record in now.items():
         assert {k: v for k, v in record.items() if k != "gloss"} == {k: v for k, v in archived[metric].items() if k != "gloss"}
         assert (record["gloss"] != archived[metric]["gloss"]) == (metric in MOVES["glosses"]), metric
@@ -135,6 +140,7 @@ def test_no_condition_vocabulary_and_no_shape_count_moved():
     old, new = extraction("182.3.2", MANIFEST)["counts"], extraction("184.3.2", MANIFEST)["counts"]
     assert {k: v for k, v in old.items() if k != "_note"} == {k: v for k, v in new.items() if k != "_note"}
     shared = json.loads((ROOT / "data/contract/vocabulary/_shared.json").read_text(encoding="utf-8"))["_refreshed"]
+    shared = shared["previous"]              # 2026-11-30: the 187.1.0 read on top
     assert shared["contractVersion"] == "184.3.2" and shared["previous"]["contractVersion"] == "182.3.2"
     assert shared["moved"] == ["nothing: every category-invariant block is as stored"]
 

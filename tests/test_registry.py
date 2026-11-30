@@ -40,8 +40,14 @@ def test_the_checklist_prepares_and_never_executes():
     text = checklist(load(SIX_A))
     assert SIX_A in text
     assert "restore_strategy" in text
-    assert "rebind_intelligence_agent" in text
-    assert "upsert_radar_deployment" in text
+    # 2026-11-30 (v0.22.0): the list names the tools the platform serves - a binding is an agent draft's
+    # STRATEGY_BINDING axis, a Radar deployment an ordered list of slots staged and committed through its draft
+    for served in ("stage_agent_draft", "commit_agent_draft", "STRATEGY_BINDING", "stage_radar_deployment_draft",
+                   "commit_radar_deployment_draft", "deploy_agent_to_radar"):
+        assert served in text, served
+    for retired in ("rebind_intelligence_agent", "upsert_radar_deployment"):
+        assert f"`{retired}`, which this list" in text          # named once, as retired
+        assert text.count(retired) == 1
     assert "real capital" in text
     assert "never executes" in text
     assert "unverified" in text        # app-UI specifics labeled, not invented

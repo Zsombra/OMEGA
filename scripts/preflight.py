@@ -175,6 +175,10 @@ def cmd_run(a) -> int:
     if schema_fp_ok:
         roster = _roster_for(definition)
         findings += P.diff_schema(body, request_schema, root, roster=roster)
+        # v0.22.0 (contract 187.1.0): the limits the stage holds outside its input schema - the 256,000 UTF-8 bytes of
+        # the axes, and IDENTITY's name / tagline / description lengths (measured 2026-11-30)
+        if isinstance(body.get("axes"), dict):
+            findings += P.stage_limit_findings(body["axes"])
         if roster is None and _names_metric_by_pattern(root):
             # contract 168: without the roster the walk cannot refuse an unserved metric key (to 161 the schema's own
             # enum did). That is a WARN on the receipt, never a silent PASS (review 2026-11-12).

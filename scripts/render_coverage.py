@@ -145,6 +145,10 @@ SEEN_FILES = [
     # transform and chain, the four day / week levels), 172 headers, 0 refusals, 0 predicted-but-not-rendered
     # (data/audit/coverage_sweep_2026-11-19.json)
     "_coverage_sweep_2026-11-19.json",
+    # 2026-11-30, contract 187.1.0 (OMEGA v0.22.0): the 6 structural shapes the two LIQUIDITY_POOL_*_AGE opened (value,
+    # trajectory, efficiency each), 14 headers, 0 refusals, 0 predicted-but-not-rendered
+    # (data/audit/coverage_sweep_2026-11-30.json)
+    "_coverage_sweep_2026-11-30.json",
     # 2026-11-20, contract 182.3.2 (OMEGA v0.16.0): the headers the re-extraction probes minted
     # (data/audit/reextraction_182_2026-11-20.json) - among them the four operand-expanded shapes v181's narrowed hints
     # opened, CLOSE x aggregate | ema | rma | wma -> spread(LAST) (close_mean24_last_spread, close_ema20_last_spread,

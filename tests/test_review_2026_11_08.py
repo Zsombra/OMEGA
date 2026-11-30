@@ -195,6 +195,10 @@ def test_knob_spelling_rendered_is_what_the_three_records_rendered(contract):
     assert {m: frozenset(v) for m, v in rendered.items()} == KNOB_SPELLING_RENDERED
     # and that is every served cell: 81 of 81 on 36 metrics at 149.1.0; 106 on 46 at 161.0.0; 191 on 93 at 168.3.0
     served = {n: frozenset(m.parameters) for n, m in contract.metrics.items() if m.parameters}
+    # 2026-11-30, contract 187.1.0: the two LIQUIDITY_POOL_*_AGE serve equalBars / equalThreshold and no record
+    # rendered them off their defaults, so they are outside the table (a column with one off is refused)
+    ages = {"LIQUIDITY_POOL_ABOVE_AGE", "LIQUIDITY_POOL_BELOW_AGE"}
+    assert all(served.pop(m) == {"equalBars", "equalThreshold"} for m in ages)
     assert served == KNOB_SPELLING_RENDERED and (sum(map(len, served.values())), len(served)) == (191, 93)
 
 

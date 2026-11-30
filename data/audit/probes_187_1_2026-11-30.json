@@ -1,0 +1,5254 @@
+{
+ "_what": "The stage probes of 2026-11-30 at contract 187.1.0 (OMEGA v0.22.0; epic E6 'Not measured' 3 - 7): one NEW create draft (22a305e0, IDENTITY 'OMEGA-TEST 187.1 probe', TIMEFRAME_PROFILE 4h), staged 131 times (2 of them refused before anything was written), read back, DISCARDED at draftVersion 129 and read back null; never committed. Before it, read-only: get_strategy_market_hours, preview_strategy_close_coverage and one list_strategies. Made by scripts/probe_stage_187.py over one mcporter runtime, one request in flight. Every time is the host's clock read just before the call. Strategy ids are cut to 8 characters; correlation ids, account state (quota) and names are not kept.",
+ "contractVersion": "187.1.0",
+ "buildSha": "c265c2b1a179a35a2060c762c12ab505fcd863c2",
+ "versionReads": [
+  {
+   "at": "2026-11-30T14:57:01Z",
+   "when": "start"
+  },
+  {
+   "at": "2026-11-30T14:58:24Z",
+   "when": "after-coverage"
+  },
+  {
+   "at": "2026-11-30T15:00:27Z",
+   "when": "after-activation"
+  },
+  {
+   "at": "2026-11-30T15:00:49Z",
+   "when": "after-bytes"
+  },
+  {
+   "at": "2026-11-30T15:01:40Z",
+   "when": "end"
+  }
+ ],
+ "measuredAt": {
+  "from": "2026-11-30T14:57:01Z",
+  "to": "2026-11-30T15:01:40Z"
+ },
+ "calls": {
+  "discard_strategy_draft": 1,
+  "get_strategy_draft": 8,
+  "get_strategy_market_hours": 1,
+  "list_strategy_drafts": 2,
+  "preview_strategy_close_coverage": 59,
+  "preview_strategy_trade_levels": 13,
+  "stage_strategy_draft": 131,
+  "list_strategies": 1
+ },
+ "observations": [
+  "ACTIVATION (replay of data/audit/activation_185_6_2026-11-29.json): all 18 hand cases, the 12 x 5 conviction matrix, the 6 unions and the 5 others answer as at 185.6.0, sentence for sentence; one error at a time, code VALIDATION_ERROR, field 'activation', details null",
+  "a NEGATIVE hour or weekday is refused with the range sentences (n1 hour -1: 'Window 1: an hour is a whole UTC hour from 0 to 23'; n2 weekday -1: 'Window 1: a weekday is a UTC weekday from 0 to 6'), with the gate off too (n3)",
+  "NEW since 185.6.0: a schedule whose windows together list every hour of every weekday is refused while the gate is ON - 'The schedule lists every hour of every weekday, so it restricts nothing; switch the schedule gate off' (e1; e3: two windows that together list everything); the same windows stage clean with the gate OFF (e2), and every hour on six weekdays stages clean (e4). Besides 'holds no window' it is the one schedule rule that reads the switch",
+  "a schedule that lets the strategy's timeframe decide NO close is accepted by the stage: 4h with one window {hours: [13], days: [1]} staged with errors [] and the NO_ENTRY_CONDITION warning alone (`zero`), while preview_strategy_close_coverage answers decidableCloses 0 for the same schedule and timeframe (`coverage`, case 'z 4h h13 d1'). The stage does not judge coverage",
+  "preview_strategy_close_coverage counts as its description says ('A close counts when the schedule holds at it and at the close before it'): every answer under `coverage` equals omega.activation.decidable_closes. The answers fix what the description leaves open: a bar of 1d or less closes on multiples of its length from 00:00 UTC (2h h1,3 -> 0; 8h h4,12 -> 0; 1d h1-23 -> 0); the hour and weekday tested are those of the close's own instant (4h h20,0 d1 -> 0, d0,1 -> 1); windows are a union (two windows h0 d1 + h4 d1 -> 1); a 1w bar closes at hour 0 of weekday 1 (the seven 'd<N>' reads; with the description's 0 = Sunday, Monday 00:00 UTC); a 3d bar closes at 00:00 UTC on days counted in threes from 1970-01-01 (closes on 2026-12-03 and 12-06 fit the seven pair reads)",
+  "the coverage tool refuses what the stage refuses, with the same sentences and a path: hour 24, hour -1, weekday -1, no window, every hour of every weekday; with the gate off every close counts (4h: 42)",
+  "IDENTITY: name 50 / tagline 80 / description 500 characters stage clean; 51 / 81 / 501 are written and refused in diagnostics.errors (field name / tagline / description, details null), each with its own sentence (the name's dash is U+2013 as served); a 50-character name between two leading and two trailing spaces stages clean",
+  "the 256,000-byte limit is on the COMPACT UTF-8 JSON of the `axes` object and is inclusive: axes of exactly 256,000 bytes were written (and judged: the description inside is refused by its own 500-character rule), 256,001 bytes were refused before anything was written - 'Draft content exceeds 256000 UTF-8 bytes.', details.field 'axes' - and so were 128,060 two-byte characters (256,201 bytes, far fewer than 256,000 characters; the case label says 128100): it counts bytes",
+  "minRiskRewardRatio: 0.5, 1.5, 3, 3.25 and 5 stage clean; 0.25, 0 and -0.25 are refused 'minRiskRewardRatio (X) must be >= 0.5' and 10 'minRiskRewardRatio (10) must be <= 5' (field minRiskRewardRatio, details null - no allowedDomain is served). The band is 0.5 .. 5 inclusive; 5.25 .. 9.75 were not sent",
+  "main candles: 5m, 15m, 30m, 1h, 2h, 4h, 8h, 12h and 1d stage clean; 1m, 3m, 3d and 1w are refused 'Timeframe 'X' is not authorable as a main candle.' (authoringCode REPORT_TIMEFRAME_NOT_AUTHORABLE, allowedDomain the nine). The trade-level preview on BTC states regimeTimeframe 15m / 1h / 2h / 4h / 8h / 12h / 1d / 1w / 1w for the nine, as measured at 182.3.2",
+  "cadence was read for 1h (INTRADAY) and 4h (SWING) only: list_strategies serves strategies at those two timeframes and no draft tool states a cadence",
+  "NOT measured: an upper bound on the number of windows; a window whose hours or days are not integers; minRiskRewardRatio between 5 and 10; a name of only spaces; the limit on a stage carrying more than one axis or on an UPDATE; cadence at 5m, 15m, 30m, 2h, 8h, 12h and 1d"
+ ],
+ "platformDefault": {
+  "regime": {
+   "enabled": false,
+   "regimes": [
+    "bull_trend",
+    "bear_trend",
+    "bull_range",
+    "bear_range"
+   ],
+   "minConviction": null,
+   "volatilities": [
+    "contracting",
+    "normal",
+    "expanding"
+   ],
+   "duringWarnings": "run"
+  },
+  "schedule": {
+   "enabled": false,
+   "windows": []
+  }
+ },
+ "convictionEmitted": {
+  "bull_trend|contracting": [
+   "low",
+   "medium"
+  ],
+  "bull_trend|normal": [
+   "medium",
+   "high"
+  ],
+  "bull_trend|expanding": [
+   "high",
+   "maximum"
+  ],
+  "bear_trend|contracting": [
+   "low",
+   "medium"
+  ],
+  "bear_trend|normal": [
+   "medium",
+   "high"
+  ],
+  "bear_trend|expanding": [
+   "high",
+   "maximum"
+  ],
+  "bull_range|contracting": [
+   "medium",
+   "high"
+  ],
+  "bull_range|normal": [
+   "medium",
+   "high"
+  ],
+  "bull_range|expanding": [
+   "medium",
+   "high"
+  ],
+  "bear_range|contracting": [
+   "medium",
+   "high"
+  ],
+  "bear_range|normal": [
+   "medium",
+   "high"
+  ],
+  "bear_range|expanding": [
+   "medium",
+   "high"
+  ]
+ },
+ "hand": [
+  {
+   "case": "a0",
+   "at": "2026-11-30T14:58:25Z",
+   "sent": {
+    "regime": {
+     "enabled": true,
+     "regimes": [
+      "bull_trend"
+     ],
+     "minConviction": "high",
+     "volatilities": [
+      "normal"
+     ],
+     "duringWarnings": "pause"
+    },
+    "schedule": {
+     "enabled": true,
+     "windows": [
+      {
+       "hours": [
+        13,
+        14
+       ],
+       "days": [
+        1,
+        2
+       ]
+      }
+     ]
+    }
+   },
+   "answer": {
+    "draftVersion": 1,
+    "errors": [],
+    "warnings": [
+     "NO_ENTRY_CONDITION"
+    ]
+   }
+  },
+  {
+   "case": "b1",
+   "at": "2026-11-30T14:58:27Z",
+   "sent": {
+    "regime": {
+     "enabled": true,
+     "regimes": [],
+     "minConviction": null,
+     "volatilities": [],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": true,
+     "windows": []
+    }
+   },
+   "answer": {
+    "draftVersion": 2,
+    "errors": [
+     {
+      "code": "VALIDATION_ERROR",
+      "field": "activation",
+      "message": "The regime gate lists at least one market structure",
+      "details": null
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "case": "b2",
+   "at": "2026-11-30T14:58:28Z",
+   "sent": {
+    "regime": {
+     "enabled": true,
+     "regimes": [
+      "fallback"
+     ],
+     "minConviction": null,
+     "volatilities": [],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": true,
+     "windows": []
+    }
+   },
+   "answer": {
+    "draftVersion": 3,
+    "errors": [
+     {
+      "code": "VALIDATION_ERROR",
+      "field": "activation",
+      "message": "The regime gate cannot list the fallback structure",
+      "details": null
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "case": "b3",
+   "at": "2026-11-30T14:58:29Z",
+   "sent": {
+    "regime": {
+     "enabled": true,
+     "regimes": [
+      "bull_trend",
+      "bull_trend"
+     ],
+     "minConviction": null,
+     "volatilities": [],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": true,
+     "windows": []
+    }
+   },
+   "answer": {
+    "draftVersion": 4,
+    "errors": [
+     {
+      "code": "VALIDATION_ERROR",
+      "field": "activation",
+      "message": "The regime gate lists each market structure once",
+      "details": null
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "case": "b4",
+   "at": "2026-11-30T14:58:31Z",
+   "sent": {
+    "regime": {
+     "enabled": true,
+     "regimes": [
+      "bull_trend"
+     ],
+     "minConviction": null,
+     "volatilities": [],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": true,
+     "windows": []
+    }
+   },
+   "answer": {
+    "draftVersion": 5,
+    "errors": [
+     {
+      "code": "VALIDATION_ERROR",
+      "field": "activation",
+      "message": "The regime gate lists at least one volatility level",
+      "details": null
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "case": "b5",
+   "at": "2026-11-30T14:58:32Z",
+   "sent": {
+    "regime": {
+     "enabled": true,
+     "regimes": [
+      "bull_trend"
+     ],
+     "minConviction": null,
+     "volatilities": [
+      "normal",
+      "normal"
+     ],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": true,
+     "windows": []
+    }
+   },
+   "answer": {
+    "draftVersion": 6,
+    "errors": [
+     {
+      "code": "VALIDATION_ERROR",
+      "field": "activation",
+      "message": "The regime gate lists each volatility level once",
+      "details": null
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "case": "b6",
+   "at": "2026-11-30T14:58:34Z",
+   "sent": {
+    "regime": {
+     "enabled": true,
+     "regimes": [
+      "bull_trend"
+     ],
+     "minConviction": null,
+     "volatilities": [
+      "normal"
+     ],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": true,
+     "windows": []
+    }
+   },
+   "answer": {
+    "draftVersion": 7,
+    "errors": [
+     {
+      "code": "VALIDATION_ERROR",
+      "field": "activation",
+      "message": "The schedule gate is on and holds no window",
+      "details": null
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "case": "b7",
+   "at": "2026-11-30T14:58:35Z",
+   "sent": {
+    "regime": {
+     "enabled": true,
+     "regimes": [
+      "bull_trend"
+     ],
+     "minConviction": null,
+     "volatilities": [
+      "normal"
+     ],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": true,
+     "windows": [
+      {
+       "hours": [],
+       "days": []
+      }
+     ]
+    }
+   },
+   "answer": {
+    "draftVersion": 8,
+    "errors": [
+     {
+      "code": "VALIDATION_ERROR",
+      "field": "activation",
+      "message": "Window 1: choose at least one hour",
+      "details": null
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "case": "b8",
+   "at": "2026-11-30T14:58:36Z",
+   "sent": {
+    "regime": {
+     "enabled": true,
+     "regimes": [
+      "bull_trend"
+     ],
+     "minConviction": null,
+     "volatilities": [
+      "normal"
+     ],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": true,
+     "windows": [
+      {
+       "hours": [
+        0,
+        23
+       ],
+       "days": []
+      }
+     ]
+    }
+   },
+   "answer": {
+    "draftVersion": 9,
+    "errors": [
+     {
+      "code": "VALIDATION_ERROR",
+      "field": "activation",
+      "message": "Window 1: choose at least one weekday",
+      "details": null
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "case": "b9",
+   "at": "2026-11-30T14:58:37Z",
+   "sent": {
+    "regime": {
+     "enabled": true,
+     "regimes": [
+      "bull_trend"
+     ],
+     "minConviction": null,
+     "volatilities": [
+      "normal"
+     ],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": true,
+     "windows": [
+      {
+       "hours": [
+        0,
+        23
+       ],
+       "days": [
+        0,
+        6
+       ]
+      }
+     ]
+    }
+   },
+   "answer": {
+    "draftVersion": 10,
+    "errors": [],
+    "warnings": [
+     "NO_ENTRY_CONDITION"
+    ]
+   }
+  },
+  {
+   "case": "b10",
+   "at": "2026-11-30T14:58:38Z",
+   "sent": {
+    "regime": {
+     "enabled": true,
+     "regimes": [
+      "bull_trend"
+     ],
+     "minConviction": null,
+     "volatilities": [
+      "normal"
+     ],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": true,
+     "windows": [
+      {
+       "hours": [
+        24
+       ],
+       "days": [
+        7
+       ]
+      }
+     ]
+    }
+   },
+   "answer": {
+    "draftVersion": 11,
+    "errors": [
+     {
+      "code": "VALIDATION_ERROR",
+      "field": "activation",
+      "message": "Window 1: an hour is a whole UTC hour from 0 to 23",
+      "details": null
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "case": "b11",
+   "at": "2026-11-30T14:58:40Z",
+   "sent": {
+    "regime": {
+     "enabled": true,
+     "regimes": [
+      "bull_trend"
+     ],
+     "minConviction": null,
+     "volatilities": [
+      "normal"
+     ],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": true,
+     "windows": [
+      {
+       "hours": [
+        5
+       ],
+       "days": [
+        7
+       ]
+      }
+     ]
+    }
+   },
+   "answer": {
+    "draftVersion": 12,
+    "errors": [
+     {
+      "code": "VALIDATION_ERROR",
+      "field": "activation",
+      "message": "Window 1: a weekday is a UTC weekday from 0 to 6",
+      "details": null
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "case": "b12",
+   "at": "2026-11-30T14:58:41Z",
+   "sent": {
+    "regime": {
+     "enabled": true,
+     "regimes": [
+      "bull_trend"
+     ],
+     "minConviction": null,
+     "volatilities": [
+      "normal"
+     ],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": true,
+     "windows": [
+      {
+       "hours": [
+        5,
+        5
+       ],
+       "days": [
+        1,
+        1
+       ]
+      },
+      {
+       "hours": [
+        5
+       ],
+       "days": [
+        1
+       ]
+      }
+     ]
+    }
+   },
+   "answer": {
+    "draftVersion": 13,
+    "errors": [
+     {
+      "code": "VALIDATION_ERROR",
+      "field": "activation",
+      "message": "Window 1: each hour is listed once",
+      "details": null
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "case": "b13",
+   "at": "2026-11-30T14:58:42Z",
+   "sent": {
+    "regime": {
+     "enabled": true,
+     "regimes": [
+      "bull_trend"
+     ],
+     "minConviction": null,
+     "volatilities": [
+      "normal"
+     ],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": true,
+     "windows": [
+      {
+       "hours": [
+        5
+       ],
+       "days": [
+        1,
+        1
+       ]
+      },
+      {
+       "hours": [
+        5
+       ],
+       "days": [
+        1
+       ]
+      }
+     ]
+    }
+   },
+   "answer": {
+    "draftVersion": 14,
+    "errors": [
+     {
+      "code": "VALIDATION_ERROR",
+      "field": "activation",
+      "message": "Window 1: each weekday is listed once",
+      "details": null
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "case": "b14",
+   "at": "2026-11-30T14:58:44Z",
+   "sent": {
+    "regime": {
+     "enabled": true,
+     "regimes": [
+      "bull_trend"
+     ],
+     "minConviction": null,
+     "volatilities": [
+      "normal"
+     ],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": true,
+     "windows": [
+      {
+       "hours": [
+        5
+       ],
+       "days": [
+        1
+       ]
+      },
+      {
+       "hours": [
+        5
+       ],
+       "days": [
+        1
+       ]
+      }
+     ]
+    }
+   },
+   "answer": {
+    "draftVersion": 15,
+    "errors": [],
+    "warnings": [
+     "NO_ENTRY_CONDITION"
+    ]
+   }
+  },
+  {
+   "case": "c1",
+   "at": "2026-11-30T14:58:45Z",
+   "sent": {
+    "regime": {
+     "enabled": false,
+     "regimes": [],
+     "minConviction": null,
+     "volatilities": [],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": false,
+     "windows": [
+      {
+       "hours": [
+        24
+       ],
+       "days": []
+      }
+     ]
+    }
+   },
+   "answer": {
+    "draftVersion": 16,
+    "errors": [
+     {
+      "code": "VALIDATION_ERROR",
+      "field": "activation",
+      "message": "The regime gate lists at least one market structure",
+      "details": null
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "case": "c2",
+   "at": "2026-11-30T14:58:46Z",
+   "sent": {
+    "regime": {
+     "enabled": false,
+     "regimes": [
+      "bear_range"
+     ],
+     "minConviction": "uncertain",
+     "volatilities": [
+      "expanding"
+     ],
+     "duringWarnings": "only"
+    },
+    "schedule": {
+     "enabled": false,
+     "windows": [
+      {
+       "hours": [
+        24
+       ],
+       "days": []
+      }
+     ]
+    }
+   },
+   "answer": {
+    "draftVersion": 17,
+    "errors": [
+     {
+      "code": "VALIDATION_ERROR",
+      "field": "activation",
+      "message": "The conviction floor uncertain is never emitted for the listed structures and volatility levels; they emit medium, high",
+      "details": null
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "case": "c3",
+   "at": "2026-11-30T14:58:48Z",
+   "sent": {
+    "regime": {
+     "enabled": false,
+     "regimes": [
+      "bear_range"
+     ],
+     "minConviction": null,
+     "volatilities": [
+      "expanding"
+     ],
+     "duringWarnings": "only"
+    },
+    "schedule": {
+     "enabled": false,
+     "windows": [
+      {
+       "hours": [
+        24
+       ],
+       "days": []
+      }
+     ]
+    }
+   },
+   "answer": {
+    "draftVersion": 18,
+    "errors": [
+     {
+      "code": "VALIDATION_ERROR",
+      "field": "activation",
+      "message": "Window 1: an hour is a whole UTC hour from 0 to 23",
+      "details": null
+     }
+    ],
+    "warnings": []
+   }
+  }
+ ],
+ "negative": [
+  {
+   "case": "n1 hour -1",
+   "at": "2026-11-30T14:58:49Z",
+   "sent": {
+    "regime": {
+     "enabled": true,
+     "regimes": [
+      "bull_trend"
+     ],
+     "minConviction": null,
+     "volatilities": [
+      "normal"
+     ],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": true,
+     "windows": [
+      {
+       "hours": [
+        -1
+       ],
+       "days": [
+        1
+       ]
+      }
+     ]
+    }
+   },
+   "answer": {
+    "draftVersion": 19,
+    "errors": [
+     {
+      "code": "VALIDATION_ERROR",
+      "field": "activation",
+      "message": "Window 1: an hour is a whole UTC hour from 0 to 23",
+      "details": null
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "case": "n2 weekday -1",
+   "at": "2026-11-30T14:58:50Z",
+   "sent": {
+    "regime": {
+     "enabled": true,
+     "regimes": [
+      "bull_trend"
+     ],
+     "minConviction": null,
+     "volatilities": [
+      "normal"
+     ],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": true,
+     "windows": [
+      {
+       "hours": [
+        5
+       ],
+       "days": [
+        -1
+       ]
+      }
+     ]
+    }
+   },
+   "answer": {
+    "draftVersion": 20,
+    "errors": [
+     {
+      "code": "VALIDATION_ERROR",
+      "field": "activation",
+      "message": "Window 1: a weekday is a UTC weekday from 0 to 6",
+      "details": null
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "case": "n3 hour -1 gate off",
+   "at": "2026-11-30T14:58:51Z",
+   "sent": {
+    "regime": {
+     "enabled": false,
+     "regimes": [
+      "bull_trend",
+      "bear_trend",
+      "bull_range",
+      "bear_range"
+     ],
+     "minConviction": null,
+     "volatilities": [
+      "contracting",
+      "normal",
+      "expanding"
+     ],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": false,
+     "windows": [
+      {
+       "hours": [
+        -1
+       ],
+       "days": [
+        1
+       ]
+      }
+     ]
+    }
+   },
+   "answer": {
+    "draftVersion": 21,
+    "errors": [
+     {
+      "code": "VALIDATION_ERROR",
+      "field": "activation",
+      "message": "Window 1: an hour is a whole UTC hour from 0 to 23",
+      "details": null
+     }
+    ],
+    "warnings": []
+   }
+  }
+ ],
+ "everything": [
+  {
+   "case": "e1 every hour of every weekday, gate on",
+   "at": "2026-11-30T14:58:53Z",
+   "sent": {
+    "regime": {
+     "enabled": false,
+     "regimes": [
+      "bull_trend",
+      "bear_trend",
+      "bull_range",
+      "bear_range"
+     ],
+     "minConviction": null,
+     "volatilities": [
+      "contracting",
+      "normal",
+      "expanding"
+     ],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": true,
+     "windows": [
+      {
+       "hours": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+       ],
+       "days": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+       ]
+      }
+     ]
+    }
+   },
+   "answer": {
+    "draftVersion": 22,
+    "errors": [
+     {
+      "code": "VALIDATION_ERROR",
+      "field": "activation",
+      "message": "The schedule lists every hour of every weekday, so it restricts nothing; switch the schedule gate off",
+      "details": null
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "case": "e2 every hour of every weekday, gate off",
+   "at": "2026-11-30T14:58:54Z",
+   "sent": {
+    "regime": {
+     "enabled": false,
+     "regimes": [
+      "bull_trend",
+      "bear_trend",
+      "bull_range",
+      "bear_range"
+     ],
+     "minConviction": null,
+     "volatilities": [
+      "contracting",
+      "normal",
+      "expanding"
+     ],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": false,
+     "windows": [
+      {
+       "hours": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+       ],
+       "days": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+       ]
+      }
+     ]
+    }
+   },
+   "answer": {
+    "draftVersion": 23,
+    "errors": [],
+    "warnings": [
+     "NO_ENTRY_CONDITION"
+    ]
+   }
+  },
+  {
+   "case": "e3 two windows that together list everything, gate on",
+   "at": "2026-11-30T14:58:55Z",
+   "sent": {
+    "regime": {
+     "enabled": false,
+     "regimes": [
+      "bull_trend",
+      "bear_trend",
+      "bull_range",
+      "bear_range"
+     ],
+     "minConviction": null,
+     "volatilities": [
+      "contracting",
+      "normal",
+      "expanding"
+     ],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": true,
+     "windows": [
+      {
+       "hours": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+       ],
+       "days": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+       ]
+      },
+      {
+       "hours": [
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+       ],
+       "days": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+       ]
+      }
+     ]
+    }
+   },
+   "answer": {
+    "draftVersion": 24,
+    "errors": [
+     {
+      "code": "VALIDATION_ERROR",
+      "field": "activation",
+      "message": "The schedule lists every hour of every weekday, so it restricts nothing; switch the schedule gate off",
+      "details": null
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "case": "e4 every hour, six weekdays, gate on",
+   "at": "2026-11-30T14:58:56Z",
+   "sent": {
+    "regime": {
+     "enabled": false,
+     "regimes": [
+      "bull_trend",
+      "bear_trend",
+      "bull_range",
+      "bear_range"
+     ],
+     "minConviction": null,
+     "volatilities": [
+      "contracting",
+      "normal",
+      "expanding"
+     ],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": true,
+     "windows": [
+      {
+       "hours": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+       ],
+       "days": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+       ]
+      }
+     ]
+    }
+   },
+   "answer": {
+    "draftVersion": 25,
+    "errors": [],
+    "warnings": [
+     "NO_ENTRY_CONDITION"
+    ]
+   }
+  }
+ ],
+ "matrix": {
+  "bull_trend|contracting": {
+   "maximum": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor maximum is never emitted for the listed structures and volatility levels; they emit low, medium",
+     "details": null
+    }
+   ],
+   "high": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor high is never emitted for the listed structures and volatility levels; they emit low, medium",
+     "details": null
+    }
+   ],
+   "medium": [],
+   "low": [],
+   "uncertain": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor uncertain is never emitted for the listed structures and volatility levels; they emit low, medium",
+     "details": null
+    }
+   ]
+  },
+  "bull_trend|normal": {
+   "maximum": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor maximum is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ],
+   "high": [],
+   "medium": [],
+   "low": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor low is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ],
+   "uncertain": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor uncertain is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ]
+  },
+  "bull_trend|expanding": {
+   "maximum": [],
+   "high": [],
+   "medium": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor medium is never emitted for the listed structures and volatility levels; they emit high, maximum",
+     "details": null
+    }
+   ],
+   "low": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor low is never emitted for the listed structures and volatility levels; they emit high, maximum",
+     "details": null
+    }
+   ],
+   "uncertain": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor uncertain is never emitted for the listed structures and volatility levels; they emit high, maximum",
+     "details": null
+    }
+   ]
+  },
+  "bear_trend|contracting": {
+   "maximum": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor maximum is never emitted for the listed structures and volatility levels; they emit low, medium",
+     "details": null
+    }
+   ],
+   "high": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor high is never emitted for the listed structures and volatility levels; they emit low, medium",
+     "details": null
+    }
+   ],
+   "medium": [],
+   "low": [],
+   "uncertain": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor uncertain is never emitted for the listed structures and volatility levels; they emit low, medium",
+     "details": null
+    }
+   ]
+  },
+  "bear_trend|normal": {
+   "maximum": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor maximum is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ],
+   "high": [],
+   "medium": [],
+   "low": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor low is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ],
+   "uncertain": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor uncertain is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ]
+  },
+  "bear_trend|expanding": {
+   "maximum": [],
+   "high": [],
+   "medium": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor medium is never emitted for the listed structures and volatility levels; they emit high, maximum",
+     "details": null
+    }
+   ],
+   "low": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor low is never emitted for the listed structures and volatility levels; they emit high, maximum",
+     "details": null
+    }
+   ],
+   "uncertain": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor uncertain is never emitted for the listed structures and volatility levels; they emit high, maximum",
+     "details": null
+    }
+   ]
+  },
+  "bull_range|contracting": {
+   "maximum": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor maximum is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ],
+   "high": [],
+   "medium": [],
+   "low": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor low is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ],
+   "uncertain": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor uncertain is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ]
+  },
+  "bull_range|normal": {
+   "maximum": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor maximum is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ],
+   "high": [],
+   "medium": [],
+   "low": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor low is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ],
+   "uncertain": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor uncertain is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ]
+  },
+  "bull_range|expanding": {
+   "maximum": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor maximum is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ],
+   "high": [],
+   "medium": [],
+   "low": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor low is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ],
+   "uncertain": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor uncertain is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ]
+  },
+  "bear_range|contracting": {
+   "maximum": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor maximum is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ],
+   "high": [],
+   "medium": [],
+   "low": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor low is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ],
+   "uncertain": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor uncertain is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ]
+  },
+  "bear_range|normal": {
+   "maximum": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor maximum is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ],
+   "high": [],
+   "medium": [],
+   "low": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor low is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ],
+   "uncertain": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor uncertain is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ]
+  },
+  "bear_range|expanding": {
+   "maximum": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor maximum is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ],
+   "high": [],
+   "medium": [],
+   "low": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor low is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ],
+   "uncertain": [
+    {
+     "code": "VALIDATION_ERROR",
+     "field": "activation",
+     "message": "The conviction floor uncertain is never emitted for the listed structures and volatility levels; they emit medium, high",
+     "details": null
+    }
+   ]
+  }
+ },
+ "unions": [
+  {
+   "regimes": [
+    "bull_trend",
+    "bear_trend",
+    "bull_range",
+    "bear_range"
+   ],
+   "volatilities": [
+    "contracting",
+    "normal",
+    "expanding"
+   ],
+   "minConviction": "maximum",
+   "answer": {
+    "draftVersion": 86,
+    "errors": [],
+    "warnings": [
+     "NO_ENTRY_CONDITION"
+    ]
+   }
+  },
+  {
+   "regimes": [
+    "bull_trend",
+    "bear_trend",
+    "bull_range",
+    "bear_range"
+   ],
+   "volatilities": [
+    "contracting",
+    "normal",
+    "expanding"
+   ],
+   "minConviction": "uncertain",
+   "answer": {
+    "draftVersion": 87,
+    "errors": [
+     {
+      "code": "VALIDATION_ERROR",
+      "field": "activation",
+      "message": "The conviction floor uncertain is never emitted for the listed structures and volatility levels; they emit low, medium, high, maximum",
+      "details": null
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "regimes": [
+    "bull_trend",
+    "bear_trend",
+    "bull_range",
+    "bear_range"
+   ],
+   "volatilities": [
+    "contracting",
+    "normal",
+    "expanding"
+   ],
+   "minConviction": "low",
+   "answer": {
+    "draftVersion": 88,
+    "errors": [],
+    "warnings": [
+     "NO_ENTRY_CONDITION"
+    ]
+   }
+  },
+  {
+   "regimes": [
+    "bull_trend",
+    "bear_range"
+   ],
+   "volatilities": [
+    "contracting",
+    "expanding"
+   ],
+   "minConviction": "maximum",
+   "answer": {
+    "draftVersion": 89,
+    "errors": [],
+    "warnings": [
+     "NO_ENTRY_CONDITION"
+    ]
+   }
+  },
+  {
+   "regimes": [
+    "bull_trend",
+    "bear_range"
+   ],
+   "volatilities": [
+    "contracting",
+    "expanding"
+   ],
+   "minConviction": "uncertain",
+   "answer": {
+    "draftVersion": 90,
+    "errors": [
+     {
+      "code": "VALIDATION_ERROR",
+      "field": "activation",
+      "message": "The conviction floor uncertain is never emitted for the listed structures and volatility levels; they emit low, medium, high, maximum",
+      "details": null
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "regimes": [
+    "bull_trend",
+    "bear_range"
+   ],
+   "volatilities": [
+    "contracting",
+    "expanding"
+   ],
+   "minConviction": "low",
+   "answer": {
+    "draftVersion": 91,
+    "errors": [],
+    "warnings": [
+     "NO_ENTRY_CONDITION"
+    ]
+   }
+  }
+ ],
+ "others": [
+  {
+   "case": "null floor, all",
+   "sent": {
+    "regime": {
+     "enabled": true,
+     "regimes": [
+      "bull_trend",
+      "bear_trend",
+      "bull_range",
+      "bear_range"
+     ],
+     "minConviction": null,
+     "volatilities": [
+      "contracting",
+      "normal",
+      "expanding"
+     ],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": false,
+     "windows": []
+    }
+   },
+   "answer": {
+    "draftVersion": 92,
+    "errors": [],
+    "warnings": [
+     "NO_ENTRY_CONDITION"
+    ]
+   }
+  },
+  {
+   "case": "warnings pause",
+   "sent": {
+    "regime": {
+     "enabled": true,
+     "regimes": [
+      "bull_trend",
+      "bear_trend",
+      "bull_range",
+      "bear_range"
+     ],
+     "minConviction": null,
+     "volatilities": [
+      "contracting",
+      "normal",
+      "expanding"
+     ],
+     "duringWarnings": "pause"
+    },
+    "schedule": {
+     "enabled": false,
+     "windows": []
+    }
+   },
+   "answer": {
+    "draftVersion": 93,
+    "errors": [],
+    "warnings": [
+     "NO_ENTRY_CONDITION"
+    ]
+   }
+  },
+  {
+   "case": "warnings only",
+   "sent": {
+    "regime": {
+     "enabled": true,
+     "regimes": [
+      "bull_trend",
+      "bear_trend",
+      "bull_range",
+      "bear_range"
+     ],
+     "minConviction": null,
+     "volatilities": [
+      "contracting",
+      "normal",
+      "expanding"
+     ],
+     "duringWarnings": "only"
+    },
+    "schedule": {
+     "enabled": false,
+     "windows": []
+    }
+   },
+   "answer": {
+    "draftVersion": 94,
+    "errors": [],
+    "warnings": [
+     "NO_ENTRY_CONDITION"
+    ]
+   }
+  },
+  {
+   "case": "disabled, floor never emitted",
+   "sent": {
+    "regime": {
+     "enabled": false,
+     "regimes": [
+      "bull_trend"
+     ],
+     "minConviction": "uncertain",
+     "volatilities": [
+      "normal"
+     ],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": false,
+     "windows": []
+    }
+   },
+   "answer": {
+    "draftVersion": 95,
+    "errors": [
+     {
+      "code": "VALIDATION_ERROR",
+      "field": "activation",
+      "message": "The conviction floor uncertain is never emitted for the listed structures and volatility levels; they emit medium, high",
+      "details": null
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "case": "platform default as get_strategy serves it",
+   "sent": {
+    "regime": {
+     "enabled": false,
+     "regimes": [
+      "bull_trend",
+      "bear_trend",
+      "bull_range",
+      "bear_range"
+     ],
+     "minConviction": null,
+     "volatilities": [
+      "contracting",
+      "normal",
+      "expanding"
+     ],
+     "duringWarnings": "run"
+    },
+    "schedule": {
+     "enabled": false,
+     "windows": []
+    }
+   },
+   "answer": {
+    "draftVersion": 96,
+    "errors": [],
+    "warnings": [
+     "NO_ENTRY_CONDITION"
+    ]
+   }
+  }
+ ],
+ "zero": {
+  "strategyTimeframe": "4h",
+  "schedule": {
+   "enabled": true,
+   "windows": [
+    {
+     "hours": [
+      13
+     ],
+     "days": [
+      1
+     ]
+    }
+   ]
+  },
+  "at": "2026-11-30T15:00:28Z",
+  "answer": {
+   "draftVersion": 97,
+   "errors": [],
+   "warnings": [
+    "NO_ENTRY_CONDITION"
+   ]
+  },
+  "readBack": {
+   "draftVersion": 97,
+   "ACTIVATION": {
+    "activation": {
+     "regime": {
+      "enabled": false,
+      "regimes": [
+       "bull_trend",
+       "bear_trend",
+       "bull_range",
+       "bear_range"
+      ],
+      "volatilities": [
+       "contracting",
+       "normal",
+       "expanding"
+      ],
+      "minConviction": null,
+      "duringWarnings": "run"
+     },
+     "schedule": {
+      "enabled": true,
+      "windows": [
+       {
+        "days": [
+         1
+        ],
+        "hours": [
+         13
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "diagnostics": {
+    "errors": [],
+    "warnings": [
+     "NO_ENTRY_CONDITION"
+    ]
+   }
+  }
+ },
+ "coverage": [
+  {
+   "case": "z 4h h13 d1",
+   "at": "2026-11-30T14:57:11Z",
+   "strategyTimeframe": "4h",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       13
+      ],
+      "days": [
+       1
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 0,
+    "windowEndAt": "2026-12-07T14:57:08.107Z"
+   }
+  },
+  {
+   "case": "off 4h",
+   "at": "2026-11-30T14:57:12Z",
+   "strategyTimeframe": "4h",
+   "schedule": {
+    "enabled": false,
+    "windows": []
+   },
+   "answer": {
+    "decidableCloses": 42,
+    "windowEndAt": "2026-12-07T14:57:09.218Z"
+   }
+  },
+  {
+   "case": "4h all",
+   "at": "2026-11-30T14:57:13Z",
+   "strategyTimeframe": "4h",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       16,
+       17,
+       18,
+       19,
+       20,
+       21,
+       22,
+       23
+      ],
+      "days": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "refused": {
+     "code": "VALIDATION_ERROR",
+     "message": "The schedule lists every hour of every weekday, so it restricts nothing; switch the schedule gate off",
+     "details": {
+      "issueCount": 1,
+      "issues": [
+       {
+        "path": [
+         "schedule",
+         "windows"
+        ],
+        "message": "The schedule lists every hour of every weekday, so it restricts nothing; switch the schedule gate off"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "case": "4h h0,4 all days",
+   "at": "2026-11-30T14:57:15Z",
+   "strategyTimeframe": "4h",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       0,
+       4
+      ],
+      "days": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 7,
+    "windowEndAt": "2026-12-07T14:57:11.577Z"
+   }
+  },
+  {
+   "case": "4h h20,0 all days",
+   "at": "2026-11-30T14:57:16Z",
+   "strategyTimeframe": "4h",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       20,
+       0
+      ],
+      "days": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 7,
+    "windowEndAt": "2026-12-07T14:57:12.756Z"
+   }
+  },
+  {
+   "case": "4h h0,4 d1",
+   "at": "2026-11-30T14:57:17Z",
+   "strategyTimeframe": "4h",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       0,
+       4
+      ],
+      "days": [
+       1
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 1,
+    "windowEndAt": "2026-12-07T14:57:13.924Z"
+   }
+  },
+  {
+   "case": "4h h20,0 d1",
+   "at": "2026-11-30T14:57:18Z",
+   "strategyTimeframe": "4h",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       20,
+       0
+      ],
+      "days": [
+       1
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 0,
+    "windowEndAt": "2026-12-07T14:57:15.073Z"
+   }
+  },
+  {
+   "case": "4h h20,0 d0,1",
+   "at": "2026-11-30T14:57:19Z",
+   "strategyTimeframe": "4h",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       20,
+       0
+      ],
+      "days": [
+       0,
+       1
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 1,
+    "windowEndAt": "2026-12-07T14:57:16.188Z"
+   }
+  },
+  {
+   "case": "4h h4 all days",
+   "at": "2026-11-30T14:57:20Z",
+   "strategyTimeframe": "4h",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       4
+      ],
+      "days": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 0,
+    "windowEndAt": "2026-12-07T14:57:17.333Z"
+   }
+  },
+  {
+   "case": "4h h13,14 d1,2 (a0)",
+   "at": "2026-11-30T14:57:22Z",
+   "strategyTimeframe": "4h",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       13,
+       14
+      ],
+      "days": [
+       1,
+       2
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 0,
+    "windowEndAt": "2026-12-07T14:57:18.449Z"
+   }
+  },
+  {
+   "case": "4h two windows h0 d1 + h4 d1",
+   "at": "2026-11-30T14:57:23Z",
+   "strategyTimeframe": "4h",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       0
+      ],
+      "days": [
+       1
+      ]
+     },
+     {
+      "hours": [
+       4
+      ],
+      "days": [
+       1
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 1,
+    "windowEndAt": "2026-12-07T14:57:19.567Z"
+   }
+  },
+  {
+   "case": "1h h13",
+   "at": "2026-11-30T14:57:24Z",
+   "strategyTimeframe": "1h",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       13
+      ],
+      "days": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 0,
+    "windowEndAt": "2026-12-07T14:57:20.700Z"
+   }
+  },
+  {
+   "case": "1h h13,14",
+   "at": "2026-11-30T14:57:25Z",
+   "strategyTimeframe": "1h",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       13,
+       14
+      ],
+      "days": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 7,
+    "windowEndAt": "2026-12-07T14:57:21.822Z"
+   }
+  },
+  {
+   "case": "1h all",
+   "at": "2026-11-30T14:57:26Z",
+   "strategyTimeframe": "1h",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       16,
+       17,
+       18,
+       19,
+       20,
+       21,
+       22,
+       23
+      ],
+      "days": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "refused": {
+     "code": "VALIDATION_ERROR",
+     "message": "The schedule lists every hour of every weekday, so it restricts nothing; switch the schedule gate off",
+     "details": {
+      "issueCount": 1,
+      "issues": [
+       {
+        "path": [
+         "schedule",
+         "windows"
+        ],
+        "message": "The schedule lists every hour of every weekday, so it restricts nothing; switch the schedule gate off"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "case": "15m h13",
+   "at": "2026-11-30T14:57:27Z",
+   "strategyTimeframe": "15m",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       13
+      ],
+      "days": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 21,
+    "windowEndAt": "2026-12-07T14:57:24.086Z"
+   }
+  },
+  {
+   "case": "5m h13",
+   "at": "2026-11-30T14:57:28Z",
+   "strategyTimeframe": "5m",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       13
+      ],
+      "days": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 77,
+    "windowEndAt": "2026-12-07T14:57:25.301Z"
+   }
+  },
+  {
+   "case": "30m h13",
+   "at": "2026-11-30T14:57:30Z",
+   "strategyTimeframe": "30m",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       13
+      ],
+      "days": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 7,
+    "windowEndAt": "2026-12-07T14:57:26.486Z"
+   }
+  },
+  {
+   "case": "1m h13 d1",
+   "at": "2026-11-30T14:57:31Z",
+   "strategyTimeframe": "1m",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       13
+      ],
+      "days": [
+       1
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 59,
+    "windowEndAt": "2026-12-07T14:57:27.622Z"
+   }
+  },
+  {
+   "case": "3m h13 d1",
+   "at": "2026-11-30T14:57:32Z",
+   "strategyTimeframe": "3m",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       13
+      ],
+      "days": [
+       1
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 19,
+    "windowEndAt": "2026-12-07T14:57:28.743Z"
+   }
+  },
+  {
+   "case": "2h h0,2 all days",
+   "at": "2026-11-30T14:57:33Z",
+   "strategyTimeframe": "2h",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       0,
+       2
+      ],
+      "days": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 7,
+    "windowEndAt": "2026-12-07T14:57:29.873Z"
+   }
+  },
+  {
+   "case": "2h h1,3 all days",
+   "at": "2026-11-30T14:57:34Z",
+   "strategyTimeframe": "2h",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       1,
+       3
+      ],
+      "days": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 0,
+    "windowEndAt": "2026-12-07T14:57:30.993Z"
+   }
+  },
+  {
+   "case": "8h h0,8 all days",
+   "at": "2026-11-30T14:57:35Z",
+   "strategyTimeframe": "8h",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       0,
+       8
+      ],
+      "days": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 7,
+    "windowEndAt": "2026-12-07T14:57:32.120Z"
+   }
+  },
+  {
+   "case": "8h h4,12 all days",
+   "at": "2026-11-30T14:57:36Z",
+   "strategyTimeframe": "8h",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       4,
+       12
+      ],
+      "days": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 0,
+    "windowEndAt": "2026-12-07T14:57:33.248Z"
+   }
+  },
+  {
+   "case": "12h h0,12 all days",
+   "at": "2026-11-30T14:57:37Z",
+   "strategyTimeframe": "12h",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       0,
+       12
+      ],
+      "days": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 14,
+    "windowEndAt": "2026-12-07T14:57:34.367Z"
+   }
+  },
+  {
+   "case": "12h h0 all days",
+   "at": "2026-11-30T14:57:39Z",
+   "strategyTimeframe": "12h",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       0
+      ],
+      "days": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 0,
+    "windowEndAt": "2026-12-07T14:57:35.488Z"
+   }
+  },
+  {
+   "case": "1d h0 all days",
+   "at": "2026-11-30T14:57:40Z",
+   "strategyTimeframe": "1d",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       0
+      ],
+      "days": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 7,
+    "windowEndAt": "2026-12-07T14:57:36.617Z"
+   }
+  },
+  {
+   "case": "1d h1-23 all days",
+   "at": "2026-11-30T14:57:41Z",
+   "strategyTimeframe": "1d",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       16,
+       17,
+       18,
+       19,
+       20,
+       21,
+       22,
+       23
+      ],
+      "days": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 0,
+    "windowEndAt": "2026-12-07T14:57:37.732Z"
+   }
+  },
+  {
+   "case": "1d h0 d1,2",
+   "at": "2026-11-30T14:57:42Z",
+   "strategyTimeframe": "1d",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       0
+      ],
+      "days": [
+       1,
+       2
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 1,
+    "windowEndAt": "2026-12-07T14:57:38.903Z"
+   }
+  },
+  {
+   "case": "1d h0 d1",
+   "at": "2026-11-30T14:57:43Z",
+   "strategyTimeframe": "1d",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       0
+      ],
+      "days": [
+       1
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 0,
+    "windowEndAt": "2026-12-07T14:57:40.348Z"
+   }
+  },
+  {
+   "case": "3d all",
+   "at": "2026-11-30T14:57:45Z",
+   "strategyTimeframe": "3d",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       16,
+       17,
+       18,
+       19,
+       20,
+       21,
+       22,
+       23
+      ],
+      "days": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "refused": {
+     "code": "VALIDATION_ERROR",
+     "message": "The schedule lists every hour of every weekday, so it restricts nothing; switch the schedule gate off",
+     "details": {
+      "issueCount": 1,
+      "issues": [
+       {
+        "path": [
+         "schedule",
+         "windows"
+        ],
+        "message": "The schedule lists every hour of every weekday, so it restricts nothing; switch the schedule gate off"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "case": "3d h0 all days",
+   "at": "2026-11-30T14:57:46Z",
+   "strategyTimeframe": "3d",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       0
+      ],
+      "days": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 2,
+    "windowEndAt": "2026-12-07T14:57:42.610Z"
+   }
+  },
+  {
+   "case": "3d h1-23 all days",
+   "at": "2026-11-30T14:57:47Z",
+   "strategyTimeframe": "3d",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       16,
+       17,
+       18,
+       19,
+       20,
+       21,
+       22,
+       23
+      ],
+      "days": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 0,
+    "windowEndAt": "2026-12-07T14:57:43.775Z"
+   }
+  },
+  {
+   "case": "1w all",
+   "at": "2026-11-30T14:57:48Z",
+   "strategyTimeframe": "1w",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       16,
+       17,
+       18,
+       19,
+       20,
+       21,
+       22,
+       23
+      ],
+      "days": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "refused": {
+     "code": "VALIDATION_ERROR",
+     "message": "The schedule lists every hour of every weekday, so it restricts nothing; switch the schedule gate off",
+     "details": {
+      "issueCount": 1,
+      "issues": [
+       {
+        "path": [
+         "schedule",
+         "windows"
+        ],
+        "message": "The schedule lists every hour of every weekday, so it restricts nothing; switch the schedule gate off"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "case": "1w h0 all days",
+   "at": "2026-11-30T14:57:49Z",
+   "strategyTimeframe": "1w",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       0
+      ],
+      "days": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 1,
+    "windowEndAt": "2026-12-07T14:57:46.217Z"
+   }
+  },
+  {
+   "case": "1w h1-23 all days",
+   "at": "2026-11-30T14:57:50Z",
+   "strategyTimeframe": "1w",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       16,
+       17,
+       18,
+       19,
+       20,
+       21,
+       22,
+       23
+      ],
+      "days": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 0,
+    "windowEndAt": "2026-12-07T14:57:47.348Z"
+   }
+  },
+  {
+   "case": "weekends 1h",
+   "at": "2026-11-30T14:57:52Z",
+   "strategyTimeframe": "1h",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       16,
+       17,
+       18,
+       19,
+       20,
+       21,
+       22,
+       23
+      ],
+      "days": [
+       0,
+       6
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 47,
+    "windowEndAt": "2026-12-07T14:57:48.478Z"
+   }
+  },
+  {
+   "case": "weekends 4h",
+   "at": "2026-11-30T14:57:53Z",
+   "strategyTimeframe": "4h",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       16,
+       17,
+       18,
+       19,
+       20,
+       21,
+       22,
+       23
+      ],
+      "days": [
+       0,
+       6
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 11,
+    "windowEndAt": "2026-12-07T14:57:49.586Z"
+   }
+  },
+  {
+   "case": "refusal hour 24",
+   "at": "2026-11-30T14:57:54Z",
+   "strategyTimeframe": "4h",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       24
+      ],
+      "days": [
+       1
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "refused": {
+     "code": "VALIDATION_ERROR",
+     "message": "Window 1: an hour is a whole UTC hour from 0 to 23",
+     "details": {
+      "issueCount": 1,
+      "issues": [
+       {
+        "path": [
+         "schedule",
+         "windows",
+         0,
+         "hours"
+        ],
+        "message": "Window 1: an hour is a whole UTC hour from 0 to 23"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "case": "refusal no window",
+   "at": "2026-11-30T14:57:55Z",
+   "strategyTimeframe": "4h",
+   "schedule": {
+    "enabled": true,
+    "windows": []
+   },
+   "answer": {
+    "refused": {
+     "code": "VALIDATION_ERROR",
+     "message": "The schedule gate is on and holds no window",
+     "details": {
+      "issueCount": 1,
+      "issues": [
+       {
+        "path": [
+         "schedule",
+         "windows"
+        ],
+        "message": "The schedule gate is on and holds no window"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "case": "4h two halves listing everything",
+   "at": "2026-11-30T14:57:56Z",
+   "strategyTimeframe": "4h",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11
+      ],
+      "days": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ]
+     },
+     {
+      "hours": [
+       12,
+       13,
+       14,
+       15,
+       16,
+       17,
+       18,
+       19,
+       20,
+       21,
+       22,
+       23
+      ],
+      "days": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "refused": {
+     "code": "VALIDATION_ERROR",
+     "message": "The schedule lists every hour of every weekday, so it restricts nothing; switch the schedule gate off",
+     "details": {
+      "issueCount": 1,
+      "issues": [
+       {
+        "path": [
+         "schedule",
+         "windows"
+        ],
+        "message": "The schedule lists every hour of every weekday, so it restricts nothing; switch the schedule gate off"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "case": "4h every hour, six weekdays",
+   "at": "2026-11-30T14:57:57Z",
+   "strategyTimeframe": "4h",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       16,
+       17,
+       18,
+       19,
+       20,
+       21,
+       22,
+       23
+      ],
+      "days": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 35,
+    "windowEndAt": "2026-12-07T14:57:54.132Z"
+   }
+  },
+  {
+   "case": "1h every hour, six weekdays",
+   "at": "2026-11-30T14:57:58Z",
+   "strategyTimeframe": "1h",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       16,
+       17,
+       18,
+       19,
+       20,
+       21,
+       22,
+       23
+      ],
+      "days": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 143,
+    "windowEndAt": "2026-12-07T14:57:55.266Z"
+   }
+  },
+  {
+   "case": "refusal hour -1",
+   "at": "2026-11-30T14:57:59Z",
+   "strategyTimeframe": "4h",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       -1
+      ],
+      "days": [
+       1
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "refused": {
+     "code": "VALIDATION_ERROR",
+     "message": "Window 1: an hour is a whole UTC hour from 0 to 23",
+     "details": {
+      "issueCount": 1,
+      "issues": [
+       {
+        "path": [
+         "schedule",
+         "windows",
+         0,
+         "hours"
+        ],
+        "message": "Window 1: an hour is a whole UTC hour from 0 to 23"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "case": "refusal weekday -1",
+   "at": "2026-11-30T14:58:01Z",
+   "strategyTimeframe": "4h",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       5
+      ],
+      "days": [
+       -1
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "refused": {
+     "code": "VALIDATION_ERROR",
+     "message": "Window 1: a weekday is a UTC weekday from 0 to 6",
+     "details": {
+      "issueCount": 1,
+      "issues": [
+       {
+        "path": [
+         "schedule",
+         "windows",
+         0,
+         "days"
+        ],
+        "message": "Window 1: a weekday is a UTC weekday from 0 to 6"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "case": "gate off with a window",
+   "at": "2026-11-30T14:58:02Z",
+   "strategyTimeframe": "4h",
+   "schedule": {
+    "enabled": false,
+    "windows": [
+     {
+      "hours": [
+       13
+      ],
+      "days": [
+       1
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 42,
+    "windowEndAt": "2026-12-07T14:57:58.607Z"
+   }
+  },
+  {
+   "case": "1w all hours d0",
+   "at": "2026-11-30T14:58:03Z",
+   "strategyTimeframe": "1w",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       16,
+       17,
+       18,
+       19,
+       20,
+       21,
+       22,
+       23
+      ],
+      "days": [
+       0
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 0,
+    "windowEndAt": "2026-12-07T14:57:59.727Z"
+   }
+  },
+  {
+   "case": "1w all hours d1",
+   "at": "2026-11-30T14:58:04Z",
+   "strategyTimeframe": "1w",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       16,
+       17,
+       18,
+       19,
+       20,
+       21,
+       22,
+       23
+      ],
+      "days": [
+       1
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 1,
+    "windowEndAt": "2026-12-07T14:58:00.861Z"
+   }
+  },
+  {
+   "case": "1w all hours d2",
+   "at": "2026-11-30T14:58:05Z",
+   "strategyTimeframe": "1w",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       16,
+       17,
+       18,
+       19,
+       20,
+       21,
+       22,
+       23
+      ],
+      "days": [
+       2
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 0,
+    "windowEndAt": "2026-12-07T14:58:01.982Z"
+   }
+  },
+  {
+   "case": "1w all hours d3",
+   "at": "2026-11-30T14:58:06Z",
+   "strategyTimeframe": "1w",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       16,
+       17,
+       18,
+       19,
+       20,
+       21,
+       22,
+       23
+      ],
+      "days": [
+       3
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 0,
+    "windowEndAt": "2026-12-07T14:58:03.107Z"
+   }
+  },
+  {
+   "case": "1w all hours d4",
+   "at": "2026-11-30T14:58:07Z",
+   "strategyTimeframe": "1w",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       16,
+       17,
+       18,
+       19,
+       20,
+       21,
+       22,
+       23
+      ],
+      "days": [
+       4
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 0,
+    "windowEndAt": "2026-12-07T14:58:04.227Z"
+   }
+  },
+  {
+   "case": "1w all hours d5",
+   "at": "2026-11-30T14:58:08Z",
+   "strategyTimeframe": "1w",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       16,
+       17,
+       18,
+       19,
+       20,
+       21,
+       22,
+       23
+      ],
+      "days": [
+       5
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 0,
+    "windowEndAt": "2026-12-07T14:58:05.337Z"
+   }
+  },
+  {
+   "case": "1w all hours d6",
+   "at": "2026-11-30T14:58:10Z",
+   "strategyTimeframe": "1w",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       16,
+       17,
+       18,
+       19,
+       20,
+       21,
+       22,
+       23
+      ],
+      "days": [
+       6
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 0,
+    "windowEndAt": "2026-12-07T14:58:06.457Z"
+   }
+  },
+  {
+   "case": "3d h0 d0,3",
+   "at": "2026-11-30T14:58:11Z",
+   "strategyTimeframe": "3d",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       0
+      ],
+      "days": [
+       0,
+       3
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 0,
+    "windowEndAt": "2026-12-07T14:58:07.582Z"
+   }
+  },
+  {
+   "case": "3d h0 d1,4",
+   "at": "2026-11-30T14:58:12Z",
+   "strategyTimeframe": "3d",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       0
+      ],
+      "days": [
+       1,
+       4
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 1,
+    "windowEndAt": "2026-12-07T14:58:09.177Z"
+   }
+  },
+  {
+   "case": "3d h0 d2,5",
+   "at": "2026-11-30T14:58:14Z",
+   "strategyTimeframe": "3d",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       0
+      ],
+      "days": [
+       2,
+       5
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 0,
+    "windowEndAt": "2026-12-07T14:58:10.906Z"
+   }
+  },
+  {
+   "case": "3d h0 d3,6",
+   "at": "2026-11-30T14:58:15Z",
+   "strategyTimeframe": "3d",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       0
+      ],
+      "days": [
+       3,
+       6
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 0,
+    "windowEndAt": "2026-12-07T14:58:12.387Z"
+   }
+  },
+  {
+   "case": "3d h0 d4,0",
+   "at": "2026-11-30T14:58:17Z",
+   "strategyTimeframe": "3d",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       0
+      ],
+      "days": [
+       0,
+       4
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 1,
+    "windowEndAt": "2026-12-07T14:58:14.384Z"
+   }
+  },
+  {
+   "case": "3d h0 d5,1",
+   "at": "2026-11-30T14:58:19Z",
+   "strategyTimeframe": "3d",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       0
+      ],
+      "days": [
+       1,
+       5
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 0,
+    "windowEndAt": "2026-12-07T14:58:16.017Z"
+   }
+  },
+  {
+   "case": "3d h0 d6,2",
+   "at": "2026-11-30T14:58:21Z",
+   "strategyTimeframe": "3d",
+   "schedule": {
+    "enabled": true,
+    "windows": [
+     {
+      "hours": [
+       0
+      ],
+      "days": [
+       2,
+       6
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "decidableCloses": 0,
+    "windowEndAt": "2026-12-07T14:58:18.067Z"
+   }
+  }
+ ],
+ "marketHours": {
+  "at": "2026-11-30T14:57:10Z",
+  "answer": {
+   "resolvedAt": "2026-11-30T14:57:06.888Z",
+   "presets": [
+    {
+     "preset": "NEW_YORK_CASH",
+     "zones": [
+      {
+       "timeZone": "America/New_York",
+       "utcOffsetMinutes": -300
+      }
+     ],
+     "hours": [
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21
+     ],
+     "nextShift": {
+      "at": "2027-03-14T07:00:00.000Z",
+      "hours": [
+       13,
+       14,
+       15,
+       16,
+       17,
+       18,
+       19,
+       20
+      ],
+      "zones": [
+       {
+        "timeZone": "America/New_York",
+        "utcOffsetMinutes": -240
+       }
+      ]
+     }
+    },
+    {
+     "preset": "NEW_YORK_OPEN",
+     "zones": [
+      {
+       "timeZone": "America/New_York",
+       "utcOffsetMinutes": -300
+      }
+     ],
+     "hours": [
+      14,
+      15
+     ],
+     "nextShift": {
+      "at": "2027-03-14T07:00:00.000Z",
+      "hours": [
+       13,
+       14
+      ],
+      "zones": [
+       {
+        "timeZone": "America/New_York",
+        "utcOffsetMinutes": -240
+       }
+      ]
+     }
+    },
+    {
+     "preset": "LONDON_CASH",
+     "zones": [
+      {
+       "timeZone": "Europe/London",
+       "utcOffsetMinutes": 0
+      }
+     ],
+     "hours": [
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16
+     ],
+     "nextShift": {
+      "at": "2027-03-28T01:00:00.000Z",
+      "hours": [
+       7,
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14,
+       15
+      ],
+      "zones": [
+       {
+        "timeZone": "Europe/London",
+        "utcOffsetMinutes": 60
+       }
+      ]
+     }
+    },
+    {
+     "preset": "LONDON_OPEN",
+     "zones": [
+      {
+       "timeZone": "Europe/London",
+       "utcOffsetMinutes": 0
+      }
+     ],
+     "hours": [
+      8,
+      9
+     ],
+     "nextShift": {
+      "at": "2027-03-28T01:00:00.000Z",
+      "hours": [
+       7,
+       8
+      ],
+      "zones": [
+       {
+        "timeZone": "Europe/London",
+        "utcOffsetMinutes": 60
+       }
+      ]
+     }
+    },
+    {
+     "preset": "LONDON_NEW_YORK_OVERLAP",
+     "zones": [
+      {
+       "timeZone": "Europe/London",
+       "utcOffsetMinutes": 0
+      },
+      {
+       "timeZone": "America/New_York",
+       "utcOffsetMinutes": -300
+      }
+     ],
+     "hours": [
+      14,
+      15,
+      16
+     ],
+     "nextShift": {
+      "at": "2027-03-14T07:00:00.000Z",
+      "hours": [
+       13,
+       14,
+       15,
+       16
+      ],
+      "zones": [
+       {
+        "timeZone": "Europe/London",
+        "utcOffsetMinutes": 0
+       },
+       {
+        "timeZone": "America/New_York",
+        "utcOffsetMinutes": -240
+       }
+      ]
+     }
+    },
+    {
+     "preset": "TOKYO_CASH",
+     "zones": [
+      {
+       "timeZone": "Asia/Tokyo",
+       "utcOffsetMinutes": 540
+      }
+     ],
+     "hours": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "nextShift": null
+    },
+    {
+     "preset": "TOKYO_OPEN",
+     "zones": [
+      {
+       "timeZone": "Asia/Tokyo",
+       "utcOffsetMinutes": 540
+      }
+     ],
+     "hours": [
+      0,
+      1
+     ],
+     "nextShift": null
+    },
+    {
+     "preset": "ASIA_SESSION",
+     "zones": [
+      {
+       "timeZone": "UTC",
+       "utcOffsetMinutes": 0
+      }
+     ],
+     "hours": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+     ],
+     "nextShift": null
+    }
+   ],
+   "weekends": {
+    "hours": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23
+    ],
+    "days": [
+     0,
+     6
+    ]
+   }
+  }
+ },
+ "identity": [
+  {
+   "case": "name 50 tagline 80 description 500",
+   "at": "2026-11-30T15:00:31Z",
+   "sent": {
+    "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN",
+    "tagline": "'T' x 80",
+    "description": "'D' x 500"
+   },
+   "answer": {
+    "draftVersion": 99,
+    "errors": [],
+    "warnings": [
+     "NO_ENTRY_CONDITION"
+    ]
+   }
+  },
+  {
+   "case": "name 51",
+   "at": "2026-11-30T15:00:33Z",
+   "sent": {
+    "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN",
+    "description": "OMEGA stage-and-discard probe. Never committed.",
+    "tagline": "probe"
+   },
+   "answer": {
+    "draftVersion": 100,
+    "errors": [
+     {
+      "code": "VALIDATION_ERROR",
+      "field": "name",
+      "message": "A strategy name must be 1–50 characters, not counting leading and trailing spaces.",
+      "details": null
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "case": "tagline 81",
+   "at": "2026-11-30T15:00:34Z",
+   "sent": {
+    "name": "OMEGA-TEST 187.1 probe",
+    "description": "OMEGA stage-and-discard probe. Never committed.",
+    "tagline": "'T' x 81"
+   },
+   "answer": {
+    "draftVersion": 101,
+    "errors": [
+     {
+      "code": "VALIDATION_ERROR",
+      "field": "tagline",
+      "message": "A strategy tagline must be at most 80 characters.",
+      "details": null
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "case": "description 501",
+   "at": "2026-11-30T15:00:35Z",
+   "sent": {
+    "name": "OMEGA-TEST 187.1 probe",
+    "description": "'D' x 501",
+    "tagline": "probe"
+   },
+   "answer": {
+    "draftVersion": 102,
+    "errors": [
+     {
+      "code": "VALIDATION_ERROR",
+      "field": "description",
+      "message": "A strategy description must be at most 500 characters.",
+      "details": null
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "case": "name padded to 54 with spaces (50 trimmed)",
+   "at": "2026-11-30T15:00:36Z",
+   "sent": {
+    "name": "  NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN  ",
+    "description": "OMEGA stage-and-discard probe. Never committed.",
+    "tagline": "probe"
+   },
+   "answer": {
+    "draftVersion": 103,
+    "errors": [],
+    "warnings": [
+     "NO_ENTRY_CONDITION"
+    ]
+   }
+  },
+  {
+   "case": "identity restored",
+   "at": "2026-11-30T15:00:37Z",
+   "sent": {
+    "name": "OMEGA-TEST 187.1 probe",
+    "description": "OMEGA stage-and-discard probe. Never committed.",
+    "tagline": "probe"
+   },
+   "answer": {
+    "draftVersion": 104,
+    "errors": [],
+    "warnings": [
+     "NO_ENTRY_CONDITION"
+    ]
+   }
+  }
+ ],
+ "bytes": [
+  {
+   "case": "axes 256000 bytes compact (ascii)",
+   "at": "2026-11-30T15:00:40Z",
+   "sent": {
+    "compactUtf8Bytes": 256000,
+    "descriptionCharacters": 255919
+   },
+   "answer": {
+    "draftVersion": 105,
+    "errors": [
+     {
+      "code": "VALIDATION_ERROR",
+      "field": "description",
+      "message": "A strategy description must be at most 500 characters.",
+      "details": null
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "case": "axes 256001 bytes compact (ascii)",
+   "at": "2026-11-30T15:00:42Z",
+   "sent": {
+    "compactUtf8Bytes": 256001,
+    "descriptionCharacters": 255920
+   },
+   "answer": {
+    "notWritten": {
+     "code": "VALIDATION_ERROR",
+     "message": "Draft content exceeds 256000 UTF-8 bytes.",
+     "details": {
+      "field": "axes",
+      "nextAct": "stage"
+     }
+    }
+   }
+  },
+  {
+   "case": "axes 128100 two-byte characters (256k+ bytes, <256k characters)",
+   "at": "2026-11-30T15:00:45Z",
+   "sent": {
+    "compactUtf8Bytes": 256201,
+    "descriptionCharacters": 128060
+   },
+   "answer": {
+    "notWritten": {
+     "code": "VALIDATION_ERROR",
+     "message": "Draft content exceeds 256000 UTF-8 bytes.",
+     "details": {
+      "field": "axes",
+      "nextAct": "stage"
+     }
+    }
+   }
+  },
+  {
+   "case": "identity restored",
+   "at": "2026-11-30T15:00:48Z",
+   "sent": {
+    "IDENTITY": {
+     "name": "OMEGA-TEST 187.1 probe",
+     "description": "OMEGA stage-and-discard probe. Never committed.",
+     "tagline": "probe"
+    }
+   },
+   "answer": {
+    "draftVersion": 106,
+    "errors": [],
+    "warnings": [
+     "NO_ENTRY_CONDITION"
+    ]
+   }
+  }
+ ],
+ "riskReward": [
+  {
+   "case": "rr 1.5 (default)",
+   "at": "2026-11-30T15:00:50Z",
+   "minRiskRewardRatio": 1.5,
+   "targetR": 3,
+   "answer": {
+    "draftVersion": 107,
+    "errors": [],
+    "warnings": [
+     "NO_ENTRY_CONDITION"
+    ]
+   }
+  },
+  {
+   "case": "rr 3.25",
+   "at": "2026-11-30T15:00:52Z",
+   "minRiskRewardRatio": 3.25,
+   "targetR": 4,
+   "answer": {
+    "draftVersion": 108,
+    "errors": [],
+    "warnings": [
+     "NO_ENTRY_CONDITION"
+    ]
+   }
+  },
+  {
+   "case": "rr 0.25",
+   "at": "2026-11-30T15:00:53Z",
+   "minRiskRewardRatio": 0.25,
+   "targetR": 3,
+   "answer": {
+    "draftVersion": 109,
+    "errors": [
+     {
+      "code": "VALIDATION_ERROR",
+      "field": "minRiskRewardRatio",
+      "message": "minRiskRewardRatio (0.25) must be >= 0.5",
+      "details": null
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "case": "rr 5",
+   "at": "2026-11-30T15:00:55Z",
+   "minRiskRewardRatio": 5,
+   "targetR": 6,
+   "answer": {
+    "draftVersion": 110,
+    "errors": [],
+    "warnings": [
+     "NO_ENTRY_CONDITION"
+    ]
+   }
+  },
+  {
+   "case": "rr 10",
+   "at": "2026-11-30T15:00:56Z",
+   "minRiskRewardRatio": 10,
+   "targetR": 10,
+   "answer": {
+    "draftVersion": 111,
+    "errors": [
+     {
+      "code": "VALIDATION_ERROR",
+      "field": "minRiskRewardRatio",
+      "message": "minRiskRewardRatio (10) must be <= 5",
+      "details": null
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "case": "rr 0",
+   "at": "2026-11-30T15:00:57Z",
+   "minRiskRewardRatio": 0,
+   "targetR": 3,
+   "answer": {
+    "draftVersion": 112,
+    "errors": [
+     {
+      "code": "VALIDATION_ERROR",
+      "field": "minRiskRewardRatio",
+      "message": "minRiskRewardRatio (0) must be >= 0.5",
+      "details": null
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "case": "rr -0.25",
+   "at": "2026-11-30T15:00:58Z",
+   "minRiskRewardRatio": -0.25,
+   "targetR": 3,
+   "answer": {
+    "draftVersion": 113,
+    "errors": [
+     {
+      "code": "VALIDATION_ERROR",
+      "field": "minRiskRewardRatio",
+      "message": "minRiskRewardRatio (-0.25) must be >= 0.5",
+      "details": null
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "case": "rr 3",
+   "at": "2026-11-30T15:00:59Z",
+   "minRiskRewardRatio": 3,
+   "targetR": 3,
+   "answer": {
+    "draftVersion": 114,
+    "errors": [],
+    "warnings": [
+     "NO_ENTRY_CONDITION"
+    ]
+   }
+  },
+  {
+   "case": "rr 0.5",
+   "at": "2026-11-30T15:01:01Z",
+   "minRiskRewardRatio": 0.5,
+   "targetR": 3,
+   "answer": {
+    "draftVersion": 115,
+    "errors": [],
+    "warnings": [
+     "NO_ENTRY_CONDITION"
+    ]
+   }
+  },
+  {
+   "case": "rr 1.5 restored",
+   "at": "2026-11-30T15:01:02Z",
+   "minRiskRewardRatio": 1.5,
+   "targetR": 3,
+   "answer": {
+    "draftVersion": 116,
+    "errors": [],
+    "warnings": [
+     "NO_ENTRY_CONDITION"
+    ]
+   }
+  }
+ ],
+ "anchors": [
+  {
+   "timeframe": "1d",
+   "at": "2026-11-30T15:01:03Z",
+   "answer": {
+    "draftVersion": 117,
+    "errors": [],
+    "warnings": [
+     "NO_ENTRY_CONDITION"
+    ]
+   },
+   "tradeLevelPreview": {
+    "coinTicker": "BTC",
+    "at": "2026-11-30T15:01:04Z",
+    "timeframe": [
+     "1d"
+    ],
+    "regimeTimeframe": [
+     "1w"
+    ],
+    "stage": [
+     "OK"
+    ]
+   }
+  },
+  {
+   "timeframe": "2h",
+   "at": "2026-11-30T15:01:06Z",
+   "answer": {
+    "draftVersion": 118,
+    "errors": [],
+    "warnings": [
+     "NO_ENTRY_CONDITION"
+    ]
+   },
+   "tradeLevelPreview": {
+    "coinTicker": "BTC",
+    "at": "2026-11-30T15:01:07Z",
+    "timeframe": [
+     "2h"
+    ],
+    "regimeTimeframe": [
+     "8h"
+    ],
+    "stage": [
+     "OK"
+    ]
+   }
+  },
+  {
+   "timeframe": "30m",
+   "at": "2026-11-30T15:01:08Z",
+   "answer": {
+    "draftVersion": 119,
+    "errors": [],
+    "warnings": [
+     "NO_ENTRY_CONDITION"
+    ]
+   },
+   "tradeLevelPreview": {
+    "coinTicker": "BTC",
+    "at": "2026-11-30T15:01:09Z",
+    "timeframe": [
+     "30m"
+    ],
+    "regimeTimeframe": [
+     "2h"
+    ],
+    "stage": [
+     "OK"
+    ]
+   }
+  },
+  {
+   "timeframe": "1m",
+   "at": "2026-11-30T15:01:11Z",
+   "answer": {
+    "draftVersion": 120,
+    "errors": [
+     {
+      "code": "VALIDATION_ERROR",
+      "field": null,
+      "message": "Timeframe '1m' is not authorable as a main candle.",
+      "details": {
+       "authoringCode": "REPORT_TIMEFRAME_NOT_AUTHORABLE",
+       "path": [
+        "timeframe"
+       ],
+       "receivedValue": "1m",
+       "allowedDomain": {
+        "kind": "enum",
+        "values": [
+         "5m",
+         "15m",
+         "30m",
+         "1h",
+         "2h",
+         "4h",
+         "8h",
+         "12h",
+         "1d"
+        ]
+       },
+       "context": null,
+       "entryViolationCode": null,
+       "legalConfirmTimeframes": null
+      }
+     }
+    ],
+    "warnings": []
+   },
+   "tradeLevelPreview": {
+    "coinTicker": "BTC",
+    "at": "2026-11-30T15:01:12Z",
+    "refused": {
+     "code": "VALIDATION_ERROR",
+     "message": "Timeframe '1m' is not authorable as a main candle.",
+     "details": {
+      "authoringCode": "REPORT_TIMEFRAME_NOT_AUTHORABLE",
+      "path": [
+       "timeframe"
+      ],
+      "receivedValue": "1m",
+      "allowedDomain": {
+       "kind": "enum",
+       "values": [
+        "5m",
+        "15m",
+        "30m",
+        "1h",
+        "2h",
+        "4h",
+        "8h",
+        "12h",
+        "1d"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "timeframe": "3m",
+   "at": "2026-11-30T15:01:13Z",
+   "answer": {
+    "draftVersion": 121,
+    "errors": [
+     {
+      "code": "VALIDATION_ERROR",
+      "field": null,
+      "message": "Timeframe '3m' is not authorable as a main candle.",
+      "details": {
+       "authoringCode": "REPORT_TIMEFRAME_NOT_AUTHORABLE",
+       "path": [
+        "timeframe"
+       ],
+       "receivedValue": "3m",
+       "allowedDomain": {
+        "kind": "enum",
+        "values": [
+         "5m",
+         "15m",
+         "30m",
+         "1h",
+         "2h",
+         "4h",
+         "8h",
+         "12h",
+         "1d"
+        ]
+       },
+       "context": null,
+       "entryViolationCode": null,
+       "legalConfirmTimeframes": null
+      }
+     }
+    ],
+    "warnings": []
+   },
+   "tradeLevelPreview": {
+    "coinTicker": "BTC",
+    "at": "2026-11-30T15:01:14Z",
+    "refused": {
+     "code": "VALIDATION_ERROR",
+     "message": "Timeframe '3m' is not authorable as a main candle.",
+     "details": {
+      "authoringCode": "REPORT_TIMEFRAME_NOT_AUTHORABLE",
+      "path": [
+       "timeframe"
+      ],
+      "receivedValue": "3m",
+      "allowedDomain": {
+       "kind": "enum",
+       "values": [
+        "5m",
+        "15m",
+        "30m",
+        "1h",
+        "2h",
+        "4h",
+        "8h",
+        "12h",
+        "1d"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "timeframe": "5m",
+   "at": "2026-11-30T15:01:15Z",
+   "answer": {
+    "draftVersion": 122,
+    "errors": [],
+    "warnings": [
+     "NO_ENTRY_CONDITION"
+    ]
+   },
+   "tradeLevelPreview": {
+    "coinTicker": "BTC",
+    "at": "2026-11-30T15:01:16Z",
+    "timeframe": [
+     "5m"
+    ],
+    "regimeTimeframe": [
+     "15m"
+    ],
+    "stage": [
+     "OK"
+    ]
+   }
+  },
+  {
+   "timeframe": "15m",
+   "at": "2026-11-30T15:01:18Z",
+   "answer": {
+    "draftVersion": 123,
+    "errors": [],
+    "warnings": [
+     "NO_ENTRY_CONDITION"
+    ]
+   },
+   "tradeLevelPreview": {
+    "coinTicker": "BTC",
+    "at": "2026-11-30T15:01:19Z",
+    "timeframe": [
+     "15m"
+    ],
+    "regimeTimeframe": [
+     "1h"
+    ],
+    "stage": [
+     "OK"
+    ]
+   }
+  },
+  {
+   "timeframe": "1h",
+   "at": "2026-11-30T15:01:20Z",
+   "answer": {
+    "draftVersion": 124,
+    "errors": [],
+    "warnings": [
+     "NO_ENTRY_CONDITION"
+    ]
+   },
+   "tradeLevelPreview": {
+    "coinTicker": "BTC",
+    "at": "2026-11-30T15:01:21Z",
+    "timeframe": [
+     "1h"
+    ],
+    "regimeTimeframe": [
+     "4h"
+    ],
+    "stage": [
+     "OK"
+    ]
+   }
+  },
+  {
+   "timeframe": "8h",
+   "at": "2026-11-30T15:01:23Z",
+   "answer": {
+    "draftVersion": 125,
+    "errors": [],
+    "warnings": [
+     "NO_ENTRY_CONDITION"
+    ]
+   },
+   "tradeLevelPreview": {
+    "coinTicker": "BTC",
+    "at": "2026-11-30T15:01:24Z",
+    "timeframe": [
+     "8h"
+    ],
+    "regimeTimeframe": [
+     "1d"
+    ],
+    "stage": [
+     "OK"
+    ]
+   }
+  },
+  {
+   "timeframe": "12h",
+   "at": "2026-11-30T15:01:25Z",
+   "answer": {
+    "draftVersion": 126,
+    "errors": [],
+    "warnings": [
+     "NO_ENTRY_CONDITION"
+    ]
+   },
+   "tradeLevelPreview": {
+    "coinTicker": "BTC",
+    "at": "2026-11-30T15:01:26Z",
+    "timeframe": [
+     "12h"
+    ],
+    "regimeTimeframe": [
+     "1w"
+    ],
+    "stage": [
+     "OK"
+    ]
+   }
+  },
+  {
+   "timeframe": "3d",
+   "at": "2026-11-30T15:01:27Z",
+   "answer": {
+    "draftVersion": 127,
+    "errors": [
+     {
+      "code": "VALIDATION_ERROR",
+      "field": null,
+      "message": "Timeframe '3d' is not authorable as a main candle.",
+      "details": {
+       "authoringCode": "REPORT_TIMEFRAME_NOT_AUTHORABLE",
+       "path": [
+        "timeframe"
+       ],
+       "receivedValue": "3d",
+       "allowedDomain": {
+        "kind": "enum",
+        "values": [
+         "5m",
+         "15m",
+         "30m",
+         "1h",
+         "2h",
+         "4h",
+         "8h",
+         "12h",
+         "1d"
+        ]
+       },
+       "context": null,
+       "entryViolationCode": null,
+       "legalConfirmTimeframes": null
+      }
+     }
+    ],
+    "warnings": []
+   },
+   "tradeLevelPreview": {
+    "coinTicker": "BTC",
+    "at": "2026-11-30T15:01:29Z",
+    "refused": {
+     "code": "VALIDATION_ERROR",
+     "message": "Timeframe '3d' is not authorable as a main candle.",
+     "details": {
+      "authoringCode": "REPORT_TIMEFRAME_NOT_AUTHORABLE",
+      "path": [
+       "timeframe"
+      ],
+      "receivedValue": "3d",
+      "allowedDomain": {
+       "kind": "enum",
+       "values": [
+        "5m",
+        "15m",
+        "30m",
+        "1h",
+        "2h",
+        "4h",
+        "8h",
+        "12h",
+        "1d"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "timeframe": "1w",
+   "at": "2026-11-30T15:01:30Z",
+   "answer": {
+    "draftVersion": 128,
+    "errors": [
+     {
+      "code": "VALIDATION_ERROR",
+      "field": null,
+      "message": "Timeframe '1w' is not authorable as a main candle.",
+      "details": {
+       "authoringCode": "REPORT_TIMEFRAME_NOT_AUTHORABLE",
+       "path": [
+        "timeframe"
+       ],
+       "receivedValue": "1w",
+       "allowedDomain": {
+        "kind": "enum",
+        "values": [
+         "5m",
+         "15m",
+         "30m",
+         "1h",
+         "2h",
+         "4h",
+         "8h",
+         "12h",
+         "1d"
+        ]
+       },
+       "context": null,
+       "entryViolationCode": null,
+       "legalConfirmTimeframes": null
+      }
+     }
+    ],
+    "warnings": []
+   },
+   "tradeLevelPreview": {
+    "coinTicker": "BTC",
+    "at": "2026-11-30T15:01:31Z",
+    "refused": {
+     "code": "VALIDATION_ERROR",
+     "message": "Timeframe '1w' is not authorable as a main candle.",
+     "details": {
+      "authoringCode": "REPORT_TIMEFRAME_NOT_AUTHORABLE",
+      "path": [
+       "timeframe"
+      ],
+      "receivedValue": "1w",
+      "allowedDomain": {
+       "kind": "enum",
+       "values": [
+        "5m",
+        "15m",
+        "30m",
+        "1h",
+        "2h",
+        "4h",
+        "8h",
+        "12h",
+        "1d"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "timeframe": "4h",
+   "at": "2026-11-30T15:01:32Z",
+   "answer": {
+    "draftVersion": 129,
+    "errors": [],
+    "warnings": [
+     "NO_ENTRY_CONDITION"
+    ]
+   },
+   "tradeLevelPreview": {
+    "coinTicker": "BTC",
+    "at": "2026-11-30T15:01:33Z",
+    "timeframe": [
+     "4h"
+    ],
+    "regimeTimeframe": [
+     "12h"
+    ],
+    "stage": [
+     "OK"
+    ]
+   }
+  }
+ ],
+ "catalogue": [
+  {
+   "scope": "PRIVATE",
+   "timeframe": "1h",
+   "cadence": "INTRADAY",
+   "regimeTimeframe": "4h",
+   "lowerTimeframe": "30m",
+   "strategies": 1,
+   "minRiskRewardRatios": [
+    1.5
+   ]
+  },
+  {
+   "scope": "PRIVATE",
+   "timeframe": "4h",
+   "cadence": "SWING",
+   "regimeTimeframe": "12h",
+   "lowerTimeframe": "2h",
+   "strategies": 3,
+   "minRiskRewardRatios": [
+    2
+   ]
+  },
+  {
+   "scope": "SYSTEM",
+   "timeframe": "1h",
+   "cadence": "INTRADAY",
+   "regimeTimeframe": "4h",
+   "lowerTimeframe": "30m",
+   "strategies": 12,
+   "minRiskRewardRatios": [
+    1,
+    1.5
+   ]
+  }
+ ],
+ "readBack": {
+  "draftVersion": 129,
+  "committedRevision": null,
+  "content": {
+   "IDENTITY": {
+    "name": "OMEGA-TEST 187.1 probe",
+    "tagline": "probe",
+    "description": "OMEGA stage-and-discard probe. Never committed."
+   },
+   "TIMEFRAME_PROFILE": {
+    "timeframe": "4h"
+   },
+   "ACTIVATION": {
+    "activation": {
+     "regime": {
+      "enabled": false,
+      "regimes": [
+       "bull_trend",
+       "bear_trend",
+       "bull_range",
+       "bear_range"
+      ],
+      "volatilities": [
+       "contracting",
+       "normal",
+       "expanding"
+      ],
+      "minConviction": null,
+      "duringWarnings": "run"
+     },
+     "schedule": {
+      "enabled": false,
+      "windows": []
+     }
+    }
+   },
+   "TRADE_LEVEL_POLICY": {
+    "minAtrPct": 0.5,
+    "tradeBracket": {
+     "LONG": {
+      "stop": {
+       "kind": "ATR",
+       "atrMultiple": 1.5
+      },
+      "exitPlan": {
+       "targets": [
+        {
+         "method": {
+          "kind": "R_MULTIPLE",
+          "multiple": 3
+         },
+         "closePct": 100
+        }
+       ]
+      }
+     },
+     "SHORT": {
+      "stop": {
+       "kind": "ATR",
+       "atrMultiple": 1.5
+      },
+      "exitPlan": {
+       "targets": [
+        {
+         "method": {
+          "kind": "R_MULTIPLE",
+          "multiple": 3
+         },
+         "closePct": 100
+        }
+       ]
+      }
+     }
+    },
+    "minRiskRewardRatio": 1.5,
+    "maxStopLossAtrMultiple": 2,
+    "minStopLossAtrMultiple": 1
+   }
+  },
+  "diagnostics": {
+   "errors": [],
+   "warnings": [
+    "NO_ENTRY_CONDITION"
+   ]
+  }
+ },
+ "discard": {
+  "at": "2026-11-30T15:01:37Z",
+  "draft8": "22a305e0",
+  "answer": {
+   "discarded": true
+  },
+  "readAfter": {
+   "draft": null,
+   "draftVersion": 0
+  },
+  "draftsBefore": [
+   {
+    "id8": "c1fd5d4c",
+    "version": 9,
+    "updatedAt": "2026-10-23T07:58:21.142Z"
+   }
+  ],
+  "draftsAfter": [
+   {
+    "id8": "c1fd5d4c",
+    "version": 9,
+    "updatedAt": "2026-10-23T07:58:21.142Z"
+   }
+  ],
+  "sameIdsAsBefore": true,
+  "oursListed": false
+ }
+}

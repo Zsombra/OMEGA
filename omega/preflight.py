@@ -27,6 +27,9 @@ without ACTIVATION is not a finding (an omitted axis keeps its value), one with 
 Contract 186.0.0 (2026-11-30, OMEGA v0.20.0): the pinned capture still serves those nine (no input schema moved; one
 sentence of the stage's description did), so AXES_185_6 keeps its name and fingerprint_axes is unchanged.
 Contract 187.0.0 (2026-11-30, OMEGA v0.21.0): the same again - nine axes, one sentence of the description moved.
+Contract 187.1.0 (2026-11-30, OMEGA v0.22.0): the same six tools again. NEW here: stage_limit_findings, the limits the
+stage holds that its input schema does not declare, each measured on 2026-11-30 (STAGE_LIMIT_PROBES) - the 256,000
+UTF-8 bytes of one stage's axes, and IDENTITY's name / tagline / description at 50 / 80 / 500 characters.
 
 The walker covers only the JSON-Schema subset the definitions use: properties /
 required / additionalProperties:false / enum / const / type / minimum / maximum /
@@ -91,6 +94,63 @@ def deref(node: dict, root: dict) -> dict:
 
 
 STAGE_TOOL = "stage_strategy_draft"
+
+# --- limits the stage holds outside its input schema (OMEGA v0.22.0, contract 187.1.0) ------------------------------
+# The IDENTITY axis's schema declares three plain strings; get_strategy's OUTPUT schema declares name maxLength 50
+# (minLength 1), tagline 80, description 500, and the stage holds a draft to them - measured 2026-11-30
+# (STAGE_LIMIT_PROBES `identity`): 50 / 80 / 500 characters stage clean, 51 / 81 / 501 are written and refused in
+# diagnostics.errors with the sentences below; the name is counted "not counting leading and trailing spaces" (a
+# 50-character name between spaces stages clean). The name's dash is U+2013, as served.
+STAGE_LIMIT_PROBES = "data/audit/probes_187_1_2026-11-30.json"
+IDENTITY_LIMITS = {
+    "name": (50, "A strategy name must be 1\u201350 characters, not counting leading and trailing spaces."),
+    "tagline": (80, "A strategy tagline must be at most 80 characters."),
+    "description": (500, "A strategy description must be at most 500 characters."),
+}
+# "The axes one call sends may serialise to at most 256,000 UTF-8 bytes; a larger stage is refused with
+# VALIDATION_ERROR on axes, and nothing is written" (stage_strategy_draft's description). Measured 2026-11-30
+# (STAGE_LIMIT_PROBES `bytes`): the count is the COMPACT JSON of the `axes` object in UTF-8 and the limit is inclusive -
+# 256,000 bytes were written, 256,001 refused "Draft content exceeds 256000 UTF-8 bytes." (details.field `axes`), and
+# 128,060 two-byte characters (256,201 bytes) refused the same way.
+STAGE_AXES_MAX_BYTES = 256_000
+STAGE_AXES_SENTENCE = "Draft content exceeds 256000 UTF-8 bytes."
+
+
+def axes_bytes(axes: dict) -> int:
+    """The size the stage's limit counts: the compact JSON of `axes`, UTF-8 (measured, STAGE_LIMIT_PROBES `bytes`)."""
+    return len(json.dumps(axes, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+
+
+def identity_limit_problems(identity: dict) -> list[tuple[str, int, int, str]]:
+    """(field, length, limit, the platform's sentence) for each IDENTITY text the stage would refuse. The name is
+    counted trimmed, and a name of no characters is the same refusal (1 - 50)."""
+    out = []
+    for field, (limit, sentence) in IDENTITY_LIMITS.items():
+        value = identity.get(field)
+        if not isinstance(value, str):
+            continue                                    # a missing or non-string field is the schema walk's finding
+        length = len(value.strip()) if field == "name" else len(value)
+        if length > limit or (field == "name" and length == 0):
+            out.append((field, length, limit, sentence))
+    return out
+
+
+def stage_limit_findings(axes: dict) -> list["Finding"]:
+    """The limits a stage is held to that the walk of its input schema cannot see (class BOUNDS, FAIL), each quoting
+    the platform's sentence: the 256,000 UTF-8 bytes of the axes one call sends, and IDENTITY's three lengths."""
+    out: list[Finding] = []
+    size = axes_bytes(axes)
+    if size > STAGE_AXES_MAX_BYTES:
+        out.append(Finding("BOUNDS", "axes", f"the axes serialise to {size} UTF-8 bytes of compact JSON, over the "
+                           f"{STAGE_AXES_MAX_BYTES} one stage may send: the stage refuses it and writes nothing - "
+                           f"\"{STAGE_AXES_SENTENCE}\" (measured, {STAGE_LIMIT_PROBES} bytes)", "FAIL"))
+    identity = axes.get("IDENTITY")
+    if isinstance(identity, dict):
+        for field, length, limit, sentence in identity_limit_problems(identity):
+            out.append(Finding("BOUNDS", f"axes.IDENTITY.{field}", f"{length} characters, the limit is {limit}: the "
+                               f"stage refuses it in the draft's diagnostics - \"{sentence}\" (measured, "
+                               f"{STAGE_LIMIT_PROBES} identity)", "FAIL"))
+    return out
 
 
 def _input_root(definition: dict) -> dict:

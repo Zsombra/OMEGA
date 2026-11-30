@@ -1,0 +1,194 @@
+{
+ "_what": "What the re-extraction at contract 187.1.0 moved in the metric corpus: the hints of all 588 served metrics read 2026-11-30 14:47 - 14:53Z over one mcporter runtime (scripts/refresh_metric_contracts.py, EXTRACTION_STAMP=20261130, EXTRACTION_TRANSPORT=runtime, 0 failed; the 184.3.2 batches archived as archive_20261122_extraction), against the committed 184.3.2 records (v0.21.0, c4cf510). Two metrics were added (contract 185: the age in bars of the nearest liquidity pool above and below). Twelve records gained those two ids, and nothing else, in every plain and off-anchor spread operand list and every chained outer's operand list they carry; two of the twelve (the pools' TOUCHES counts) also had their gloss extended by one clause. No metric was retired or renamed; no transform, flag, parameter, maximum or rank ordering moved on any of the 586. Counted from the records, not typed.",
+ "contractVersion": "187.1.0",
+ "buildSha": "c265c2b1a179a35a2060c762c12ab505fcd863c2",
+ "hintsReadOn": "2026-11-30",
+ "foldedOn": "2026-11-30",
+ "metrics": {
+  "at184_3_2": 586,
+  "at187_1_0": 588
+ },
+ "added": [
+  "LIQUIDITY_POOL_ABOVE_AGE",
+  "LIQUIDITY_POOL_BELOW_AGE"
+ ],
+ "retired": [],
+ "addedRecords": {
+  "LIQUIDITY_POOL_ABOVE_AGE": {
+   "code": "poolAboveAge",
+   "family": "structure",
+   "nativeOutput": {
+    "kind": "numeric",
+    "unit": "count",
+    "precision": 0
+   },
+   "timeframeMode": "candle",
+   "transforms": [
+    "value",
+    "trajectory",
+    "spread",
+    "efficiency"
+   ],
+   "parameters": {
+    "equalBars": {
+     "required": false,
+     "description": "The equal highs and lows’ pivot length, each side.",
+     "defaultValue": 3,
+     "minimum": 1,
+     "bound": "depth",
+     "maximum": 2435
+    },
+    "equalThreshold": {
+     "required": false,
+     "description": "How close two pivots must be to be equal, as a fraction of ATR(200) at the deciding bar.",
+     "defaultValue": 0.1,
+     "minimum": 0,
+     "maximum": 0.5,
+     "step": 0.1,
+     "bound": "range"
+    }
+   },
+   "gloss": "how many bars the nearest buyside liquidity pool above price has stood: 0 on the bar that confirms it — 3 bars after the newer equal pivot, so a larger equalBars reads a longer standing at the same age — and one more on each bar after, through this one, a forming bar counted; it restarts whenever another pool becomes the nearest, so it is not monotonic, and it is never below the pool's touches — a buyside pool forms on the bar that confirms an equal high — a recorded pivot high of length 3 within 0.1 × ATR(200) of the previous recorded one, the EQH rule — at the newer pivot's price, and stays intact until a close above it retires it; several pools are kept at once — computed by the server over this timeframe’s bars, in Smart Money Concepts legs: a pivot high of length n is a high above every high of the n bars after it, a pivot low a low below every low of the n bars after it, recorded alternately as the leg turns; absent when no pool is intact, and absent where a pool formed before the bars read prove the equal pivots could be nearer, so it can read absent while price trades beyond every close the bars read since then"
+  },
+  "LIQUIDITY_POOL_BELOW_AGE": {
+   "code": "poolBelowAge",
+   "family": "structure",
+   "nativeOutput": {
+    "kind": "numeric",
+    "unit": "count",
+    "precision": 0
+   },
+   "timeframeMode": "candle",
+   "transforms": [
+    "value",
+    "trajectory",
+    "spread",
+    "efficiency"
+   ],
+   "parameters": {
+    "equalBars": {
+     "required": false,
+     "description": "The equal highs and lows’ pivot length, each side.",
+     "defaultValue": 3,
+     "minimum": 1,
+     "bound": "depth",
+     "maximum": 2435
+    },
+    "equalThreshold": {
+     "required": false,
+     "description": "How close two pivots must be to be equal, as a fraction of ATR(200) at the deciding bar.",
+     "defaultValue": 0.1,
+     "minimum": 0,
+     "maximum": 0.5,
+     "step": 0.1,
+     "bound": "range"
+    }
+   },
+   "gloss": "how many bars the nearest sellside liquidity pool below price has stood: 0 on the bar that confirms it — 3 bars after the newer equal pivot, so a larger equalBars reads a longer standing at the same age — and one more on each bar after, through this one, a forming bar counted; it restarts whenever another pool becomes the nearest, so it is not monotonic, and it is never below the pool's touches — a sellside pool forms on the bar that confirms an equal low — a recorded pivot low of length 3 within 0.1 × ATR(200) of the previous recorded one, the EQL rule — at the newer pivot's price, and stays intact until a close below it retires it; several pools are kept at once — computed by the server over this timeframe’s bars, in Smart Money Concepts legs: a pivot high of length n is a high above every high of the n bars after it, a pivot low a low below every low of the n bars after it, recorded alternately as the leg turns; absent when no pool is intact, and absent where a pool formed before the bars read prove the equal pivots could be nearer, so it can read absent while price trades beyond every close the bars read since then"
+  }
+ },
+ "recordsMoved": 12,
+ "recordsEqual": 574,
+ "movedKeys": [
+  "spreadOperands",
+  "spreadOperandsOffAnchor",
+  "transforms[].chainedOuters.*.operands",
+  "gloss"
+ ],
+ "operandListsThatGainedTheTwo": {
+  "BUY_TRADES": {
+   "lists": 14,
+   "gained": [
+    "LIQUIDITY_POOL_ABOVE_AGE",
+    "LIQUIDITY_POOL_BELOW_AGE"
+   ]
+  },
+  "DAY_OF_WEEK": {
+   "lists": 14,
+   "gained": [
+    "LIQUIDITY_POOL_ABOVE_AGE",
+    "LIQUIDITY_POOL_BELOW_AGE"
+   ]
+  },
+  "LIQUIDITY_POOL_ABOVE_TOUCHES": {
+   "lists": 6,
+   "gained": [
+    "LIQUIDITY_POOL_ABOVE_AGE",
+    "LIQUIDITY_POOL_BELOW_AGE"
+   ]
+  },
+  "LIQUIDITY_POOL_BELOW_TOUCHES": {
+   "lists": 6,
+   "gained": [
+    "LIQUIDITY_POOL_ABOVE_AGE",
+    "LIQUIDITY_POOL_BELOW_AGE"
+   ]
+  },
+  "REGIME_MOM_BEAR_VOTES": {
+   "lists": 2,
+   "gained": [
+    "LIQUIDITY_POOL_ABOVE_AGE",
+    "LIQUIDITY_POOL_BELOW_AGE"
+   ]
+  },
+  "REGIME_MOM_BULL_VOTES": {
+   "lists": 2,
+   "gained": [
+    "LIQUIDITY_POOL_ABOVE_AGE",
+    "LIQUIDITY_POOL_BELOW_AGE"
+   ]
+  },
+  "REGIME_RUN_BARS": {
+   "lists": 2,
+   "gained": [
+    "LIQUIDITY_POOL_ABOVE_AGE",
+    "LIQUIDITY_POOL_BELOW_AGE"
+   ]
+  },
+  "SELL_TRADES": {
+   "lists": 14,
+   "gained": [
+    "LIQUIDITY_POOL_ABOVE_AGE",
+    "LIQUIDITY_POOL_BELOW_AGE"
+   ]
+  },
+  "SWING_FRACTAL_HIGH_BARS_AGO": {
+   "lists": 14,
+   "gained": [
+    "LIQUIDITY_POOL_ABOVE_AGE",
+    "LIQUIDITY_POOL_BELOW_AGE"
+   ]
+  },
+  "SWING_FRACTAL_LOW_BARS_AGO": {
+   "lists": 14,
+   "gained": [
+    "LIQUIDITY_POOL_ABOVE_AGE",
+    "LIQUIDITY_POOL_BELOW_AGE"
+   ]
+  },
+  "TRADES": {
+   "lists": 14,
+   "gained": [
+    "LIQUIDITY_POOL_ABOVE_AGE",
+    "LIQUIDITY_POOL_BELOW_AGE"
+   ]
+  },
+  "UTC_HOUR": {
+   "lists": 14,
+   "gained": [
+    "LIQUIDITY_POOL_ABOVE_AGE",
+    "LIQUIDITY_POOL_BELOW_AGE"
+   ]
+  }
+ },
+ "glosses": {
+  "LIQUIDITY_POOL_ABOVE_TOUCHES": {
+   "at184_3_2": "how many bars since the nearest buyside liquidity pool above price formed, through this one, touched or rejected it — levelInteraction's touch_* or reject_* against the pool at exact contact (buffer 0) — a buyside pool forms on the bar that confirms an equal high — a recorded pivot high of length 3 within 0.1 × ATR(200) of the previous recorded one, the EQH rule — at the newer pivot's price, and stays intact until a close above it retires it; several pools are kept at once — computed by the server over this timeframe’s bars, in Smart Money Concepts legs: a pivot high of length n is a high above every high of the n bars after it, a pivot low a low below every low of the n bars after it, recorded alternately as the leg turns; absent when no pool is intact, and absent where a pool formed before the bars read prove the equal pivots could be nearer, so it can read absent while price trades beyond every close the bars read since then",
+   "at187_1_0": "how many bars since the nearest buyside liquidity pool above price formed, through this one, touched or rejected it — levelInteraction's touch_* or reject_* against the pool at exact contact (buffer 0); at exact contact a bar rarely touches without passing through, so the count is in practice the wick sweeps the pool has survived, and 1 on a sweeping bar marks its first — a buyside pool forms on the bar that confirms an equal high — a recorded pivot high of length 3 within 0.1 × ATR(200) of the previous recorded one, the EQH rule — at the newer pivot's price, and stays intact until a close above it retires it; several pools are kept at once — computed by the server over this timeframe’s bars, in Smart Money Concepts legs: a pivot high of length n is a high above every high of the n bars after it, a pivot low a low below every low of the n bars after it, recorded alternately as the leg turns; absent when no pool is intact, and absent where a pool formed before the bars read prove the equal pivots could be nearer, so it can read absent while price trades beyond every close the bars read since then"
+  },
+  "LIQUIDITY_POOL_BELOW_TOUCHES": {
+   "at184_3_2": "how many bars since the nearest sellside liquidity pool below price formed, through this one, touched or rejected it — levelInteraction's touch_* or reject_* against the pool at exact contact (buffer 0) — a sellside pool forms on the bar that confirms an equal low — a recorded pivot low of length 3 within 0.1 × ATR(200) of the previous recorded one, the EQL rule — at the newer pivot's price, and stays intact until a close below it retires it; several pools are kept at once — computed by the server over this timeframe’s bars, in Smart Money Concepts legs: a pivot high of length n is a high above every high of the n bars after it, a pivot low a low below every low of the n bars after it, recorded alternately as the leg turns; absent when no pool is intact, and absent where a pool formed before the bars read prove the equal pivots could be nearer, so it can read absent while price trades beyond every close the bars read since then",
+   "at187_1_0": "how many bars since the nearest sellside liquidity pool below price formed, through this one, touched or rejected it — levelInteraction's touch_* or reject_* against the pool at exact contact (buffer 0); at exact contact a bar rarely touches without passing through, so the count is in practice the wick sweeps the pool has survived, and 1 on a sweeping bar marks its first — a sellside pool forms on the bar that confirms an equal low — a recorded pivot low of length 3 within 0.1 × ATR(200) of the previous recorded one, the EQL rule — at the newer pivot's price, and stays intact until a close below it retires it; several pools are kept at once — computed by the server over this timeframe’s bars, in Smart Money Concepts legs: a pivot high of length n is a high above every high of the n bars after it, a pivot low a low below every low of the n bars after it, recorded alternately as the leg turns; absent when no pool is intact, and absent where a pool formed before the bars read prove the equal pivots could be nearer, so it can read absent while price trades beyond every close the bars read since then"
+  }
+ }
+}

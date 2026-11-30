@@ -47,7 +47,21 @@ strategies from a thesis.
 > registry with its prepare-never-execute checklist, and the conversation
 > procedure itself — [20 · The authoring procedure](docs/20-the-authoring-procedure.md).
 
-## Where it stands (2026-10-12, contract 108)
+## Where it stands (2026-11-30, contract 187.1.0, OMEGA v0.22.0)
+
+- **588 metrics** in 14 families, every hint re-read on 2026-11-30 ([01](docs/01-metric-layer.md),
+  [02](docs/02-transform-layer.md)); 22 platform section templates and 4 custom ones.
+- **A strategy is nine draft axes** (`ACTIVATION` since contract 185.6.0), staged through its draft and committed on
+  the player's word. OMEGA pins the six draft tools and twelve authoring tools at 187.1.0
+  (`data/contract/_manifest.json`, `writeSurface`).
+- **What the stage holds beyond its schema is measured and checked offline**: the activation rules, a schedule that
+  lets the strategy decide no bar close, name / tagline / description at 50 / 80 / 500 characters, 256,000 UTF-8 bytes
+  a stage, `minRiskRewardRatio` 0.5 to 5, nine authorable main candles
+  ([the 2026-11-30 record](docs/plans/2026-11-30-omega-v0-22-0-contract-187-1.md)).
+- The release records are in `docs/plans/`, newest last. The block below is the state at contract 108, kept as
+  history.
+
+## Where it stood (2026-10-12, contract 108)
 
 - **Conditions are the only entry gate.** Contract 108 removed signal rules, the aggregate-score gate and the
   required-count gate. A strategy is eight draft axes, and its entry gate is a required or verdict-carrying condition
@@ -74,7 +88,7 @@ are the August extraction's.
 
 | | |
 |---|---|
-| [01 · Metric Layer](docs/01-metric-layer.md) | all 86 metrics, classified by family, kind, unit, timeframe mode |
+| [01 · Metric Layer](docs/01-metric-layer.md) | every metric (588 at 187.1.0; 86 at the August extraction), classified by family, kind, unit, timeframe mode |
 | [02 · Transform Layer](docs/02-transform-layer.md) | all 16 transforms: formulas, parameters, null behaviour, spread pools, privilege |
 | [03 · Column Compilation](docs/03-column-compilation.md) | how a column becomes output headers; fan-out; chaining; naming |
 | [04 · Sections & Budgets](docs/04-section-report-budget.md) | composition rules, timeframe resolution, what actually costs you |

@@ -73,7 +73,7 @@ def test_the_capture_names_its_contract_build_and_source():
     from tests.manifest_chain import surface as surface_of
     # 180.4.0 on top since 2026-11-19; 182.3.2 since 2026-11-20; 184.3.2 since 2026-11-22
     # 185.2.0 since 2026-11-27; 185.6.0 since 2026-11-29; 186.0.0 since 2026-11-30; 187.0.0 since 2026-11-30
-    assert _j(CONTRACT_DIR / "_manifest.json")["writeSurface"]["servedContractVersion"] == "187.0.0"
+    assert _j(CONTRACT_DIR / "_manifest.json")["writeSurface"]["servedContractVersion"] == "187.1.0"
     surface = surface_of("168.3.0")
     assert [surface["servedContractVersion"], surface["supersedes"]["servedContractVersion"],
             surface["supersedes"]["supersedes"]["servedContractVersion"]] == ["168.3.0", "161.0.0", "149.1.0"]
@@ -134,7 +134,7 @@ def test_the_206_were_listed_by_readme_entry_and_are_measured_since_2026_11_07()
     metrics = history["formerlyUnmeasured"]
     assert set(metrics) == set(COMPARE["before"]["results"]["metrics"]["liveNotStored"])
     # since 2026-11-27 the record names the two keys 185.2.0 added (known by name only), none of the 206
-    assert set(UNMEASURED["metrics"]) == set(load().unmeasured_metrics) == {"LIQUIDITY_POOL_ABOVE_AGE", "LIQUIDITY_POOL_BELOW_AGE"}
+    assert set(UNMEASURED["metrics"]) == set(load().unmeasured_metrics) == set()    # measured 2026-11-30 at 187.1.0
     assert set(metrics) <= set(load().metrics)
     by_entry: dict[str, set[str]] = {}
     for key, rec in metrics.items():
@@ -290,6 +290,7 @@ def test_the_shared_blocks_and_the_categories_moved_as_recorded():
     # rankedTimeframes moved); every earlier read one `previous` deeper
     # 2026-11-20, contract 182.3.2: re-read 14:35Z on top, nothing moved
     # 2026-11-22, contract 184.3.2: re-read 05:07Z on top, nothing moved
+    assert shared["_refreshed"]["contractVersion"] == "187.1.0"; shared = {"_refreshed": shared["_refreshed"]["previous"], **{k: v for k, v in shared.items() if k != "_refreshed"}}   # 2026-11-30: re-read 14:56Z on top, nothing moved
     assert shared["_refreshed"]["contractVersion"] == "184.3.2"
     assert shared["_refreshed"]["previous"]["contractVersion"] == "182.3.2"
     assert shared["_refreshed"]["previous"]["previous"]["contractVersion"] == "180.4.0"
@@ -314,18 +315,23 @@ def test_the_shared_blocks_and_the_categories_moved_as_recorded():
     rehomed, added = moves_168["familiesMoved"]["byMove"], moves_168["addedByFamily"]
     assert rehomed == {"structure -> channels": 14, "structure -> levels": 250, "structure -> trend": 2,
                        "structure -> vwapProfile": 81} and added == {"levels": 24, "structure": 22, "trend": 1}
-    assert counts["structure"] == 363 - sum(rehomed.values()) + added["structure"] == 38
+    # 2026-11-30, contract 187.1.0: structure 38 -> 40 (the two LIQUIDITY_POOL_*_AGE, _moves_187_1.json)
+    assert counts["structure"] - 2 == 363 - sum(rehomed.values()) + added["structure"] == 38
     assert counts["trend"] == 23 + rehomed["structure -> trend"] + added["trend"] == 26
     # 2026-11-19, contract 180.4.0 (_moves_180_4.json): levels 274 -> 279 (ATH and the four day / week levels)
     # 2026-11-20, contract 182.3.2: re-read on top, nothing moved; the 180.4.0 read is its `previous`
     # 2026-11-22, contract 184.3.2: the same, one `previous` deeper
-    assert categories["_refreshed"]["contractVersion"] == "184.3.2" and categories["_refreshed"]["moved"] == ["nothing"]
-    at_182 = categories["_refreshed"]["previous"]
+    # 2026-11-30, contract 187.1.0: re-read on top - structure 38 -> 40 and one module description reworded
+    assert categories["_refreshed"]["contractVersion"] == "187.1.0"
+    assert categories["_refreshed"]["moved"] == ["structure 38 -> 40", "modules"]
+    at_184 = categories["_refreshed"]["previous"]
+    assert at_184["contractVersion"] == "184.3.2" and at_184["moved"] == ["nothing"]
+    at_182 = at_184["previous"]
     assert at_182["contractVersion"] == "182.3.2" and at_182["moved"] == ["nothing"]
     at_180 = at_182["previous"]
     assert at_180["contractVersion"] == "180.4.0"
     assert at_180["moved"] == ["levels 274 -> 279"] and counts["levels"] == 279
-    assert sum(counts.values()) == 534 + sum(added.values()) + 5 == 586 and len(counts) == 14
+    assert sum(counts.values()) - 2 == 534 + sum(added.values()) + 5 == 586 and len(counts) == 14   # 588 since 187.1.0
     assert at_180["previous"]["previous"]["moved"] == [
         "channels None -> 14", "levels None -> 274", "structure 363 -> 38", "trend 23 -> 26", "vwapProfile None -> 81"]
     categories_161 = at_180["previous"]["previous"]["previous"]
@@ -337,7 +343,7 @@ def test_the_shared_blocks_and_the_categories_moved_as_recorded():
     # 2026-11-11, contract 168: 38 - of the 206, the 198 pivot levels were re-homed to `levels` and the eight market
     # structure keys (STRUCTURE above) stayed
     families = {key: m.family for key, m in load().metrics.items()}
-    assert sum(1 for family in families.values() if family == "structure") == 38
+    assert sum(1 for family in families.values() if family == "structure") == 40   # 38 until 187.1.0 (2026-11-30): + the two LIQUIDITY_POOL_*_AGE
     the_206 = set(UNMEASURED["history148"]["formerlyUnmeasured"])
     assert {k for k in the_206 if families[k] == "structure"} == STRUCTURE
     assert {families[k] for k in the_206 - STRUCTURE} == {"levels"} and len(the_206 - STRUCTURE) == 198
@@ -345,6 +351,10 @@ def test_the_shared_blocks_and_the_categories_moved_as_recorded():
     # re-read at 161.0.0 (2026-11-09: includeBollingerBands and includeSupportResistance moved); the 148.1.0 read is `previous`
     # 2026-11-11, contract 168.3.0: re-read 22:32Z, nothing moved (the 22 templates as stored at 161.0.0); the 161.0.0
     # read is `previous` and the 148.1.0 one two down
+    # 2026-11-30, contract 187.1.0: re-read 14:56Z (scripts/refresh_section_templates.py): a fourth custom template,
+    # the 22 platform ones as stored; the 168.3.0 read is `previous`
+    assert templates["_refreshed"]["contractVersion"] == "187.1.0"
+    templates = {**templates, "_refreshed": templates["_refreshed"]["previous"]}
     assert templates["_refreshed"]["contractVersion"] == "168.3.0"
     assert templates["_refreshed"]["previous"]["contractVersion"] == "161.0.0"
     assert templates["_refreshed"]["previous"]["previous"]["contractVersion"] == "148.1.0"

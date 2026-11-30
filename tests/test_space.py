@@ -39,8 +39,8 @@ def test_matrix_is_the_full_metric_by_transform_grid():
     # transform roster did not move, so the grid grew by 47 x 29 = 1363 rows). The manifest's composabilityCells 17430 is
     # 581 x 30: it counts the retired `bandTouch` too, which no metric serves and the matrix therefore has no column for.
     # 2026-11-19, contract 180.4.0: 16994 = 586 x 29 (_moves_180_4.json: five added, none retired)
-    assert len(rows) == 16994
-    assert len({r["metric"] for r in rows}) == 586
+    assert len(rows) == 17052   # 2026-11-30, contract 187.1.0: 588 x 29 (_moves_187_1.json: two added)
+    assert len({r["metric"] for r in rows}) == 588
     assert len({r["transform"] for r in rows}) == 29      # + the six v135 statistics; + relativeTo (v142.3); + the 5 smoothers; + roc (161.0.0); unchanged at 168.3.0
     assert "levelInteraction" in {r["transform"] for r in rows} and "bandTouch" not in {r["transform"] for r in rows}
 
@@ -104,9 +104,9 @@ def test_structural_shape_count_is_1018():
     # (each with its first served operand): 22509 chained, 4735 + 22509 = 27244. The corpus did not move.
     # 2026-11-19, contract 180.4.0: 4771 atoms (+ 36 on the five added keys), 22653 chained (+ 144, ATH's chains and the
     # day / week levels' spread chains), 27424 shapes; the v181 rule removes no structural shape
-    assert len(atoms) == 4771
-    assert len(chained) == 22653
-    assert len(shapes) == 27424
+    assert len(atoms) == 4779   # 2026-11-30, contract 187.1.0: + 8, the four transforms of each of the two pool ages
+    assert len(chained) == 22657   # + 4: each pool age's two chains
+    assert len(shapes) == 27436
 
 
 def test_enumeration_agrees_with_the_matrix_on_which_atoms_are_legal():
@@ -181,7 +181,7 @@ def test_chain_successors_split_93_and_19():
     # 2026-11-11, contract 168.3.0: 26 (4 at 161.0.0): + distance and spread on the ten new candle levels (EQH_LEVEL,
     # EQL_LEVEL, INTERNAL_PENDING_HIGH / _LOW, SWING_PENDING_HIGH / _LOW, LIQUIDITY_POOL_ABOVE / _BELOW and their
     # _RETIRED: 20) and spread on the two LIQUIDITY_POOL_*_TOUCHES (2)
-    assert len([k for k, v in by_atom.items() if v == {"trajectory", "efficiency"}]) == 26
+    assert len([k for k, v in by_atom.items() if v == {"trajectory", "efficiency"}]) == 28   # 2026-11-30, contract 187.1.0: + the two LIQUIDITY_POOL_*_AGE
     # 91 and 20 since the re-extraction at 110.2.0, 2026-10-14 (data/contract/metrics/_moves_110.json): KC_MID's distance -> rank left with it.
     # 95 since the re-extraction at 110.8.0, 2026-10-15 (data/contract/metrics/_moves_110_8.json): the Donchian prior edges' distance and spread.
     assert (len(two), len(two_rank)) == (0, 0)     # 95 and 20 at 110.8.0
@@ -224,7 +224,7 @@ def test_expanding_operands_and_orderings_gives_8999():
     # 2026-11-20, contract 182.3.2 (OMEGA v0.16.0, _moves_182.json): v181 is served - the hints themselves list no
     # reference price for a base that is not one (the same pairs v0.15.0 left out by rule), and CLOSE's own averages
     # keep LAST as a chained spread operand, four shapes v0.15.0 left out (CLOSE x aggregate | ema | rma | wma)
-    assert len(enumerate_shapes(expand_operands=True)) == 515965   # 515961 at 180.4.0; 508207 at 169.4.0 - 171.0.0; 306357 at 161.0.0 (2026-11-09); 270913 at 149.1.0: the 206 keys, the smoothers over each spread (then the 13 chained-window outers, roc, VWMA20)
+    assert len(enumerate_shapes(expand_operands=True)) == 516153   # 515965 at 182.3.2 - 187.0.0; 515961 at 180.4.0; 508207 at 169.4.0 - 171.0.0; 306357 at 161.0.0 (2026-11-09); 270913 at 149.1.0: the 206 keys, the smoothers over each spread (then the 13 chained-window outers, roc, VWMA20)
 
 
 def test_chained_rank_expands_over_its_own_ordering_axis():
@@ -325,7 +325,7 @@ def test_query_can_isolate_what_the_platform_never_uses():
                 & {(s.metric, s.transform) for s in unused})
     # 2026-11-11, contract 168.3.0 (extraction 20261111): the structural space of test_structural_shape_count_is_1018
     # 2026-11-12, contract 169.4.0: 27244 (the chained spread's 660 joined it)
-    assert len(unused) + len(used) == 27424   # 27244 at 169.4.0 - 171.0.0; 25915 at 161.0.0 (2026-11-09); 9884 at 149.1.0; 6122 at 146.0.1; 5845 at 144.0.0; 2604 at 135.2.0
+    assert len(unused) + len(used) == 27436   # 27424 at 180.4.0 - 187.0.0; 27244 at 169.4.0 - 171.0.0; 25915 at 161.0.0 (2026-11-09); 9884 at 149.1.0; 6122 at 146.0.1; 5845 at 144.0.0; 2604 at 135.2.0
 
 
 def test_query_with_no_filters_is_the_whole_space():
@@ -333,5 +333,5 @@ def test_query_with_no_filters_is_the_whole_space():
     # 2026-11-12, contract 169.4.0: 27244 / 508207 (the chained spread modelled)
     # 2026-11-19, contract 180.4.0: 27424 / 515961
     # 2026-11-20, contract 182.3.2: 27424 / 515965
-    assert len(query()) == 27424                      # 27244 at 169.4.0 - 171.0.0; 25915 at 161.0.0 (2026-11-09); 9884 at 149.1.0; 6122 at 146.0.1; 5845 at 144.0.0; 2604 at 135.2.0, 899 at 108.4.0, 947 at 110.2.0, 981 at 110.8.0
-    assert len(query(expand_operands=True)) == 515965  # 515961 at 180.4.0; 508207 at 169.4.0 - 171.0.0; 306357 at 161.0.0 (2026-11-09); 270913 at 149.1.0; 115035 at 146.0.1; 113934 at 144.0.0; 30761 at 135.2.0; 8575 at 108.4.0, 9103 at 110.2.0, 10257 at 110.8.0
+    assert len(query()) == 27436                      # 27244 at 169.4.0 - 171.0.0; 25915 at 161.0.0 (2026-11-09); 9884 at 149.1.0; 6122 at 146.0.1; 5845 at 144.0.0; 2604 at 135.2.0, 899 at 108.4.0, 947 at 110.2.0, 981 at 110.8.0
+    assert len(query(expand_operands=True)) == 516153  # 515965 at 182.3.2 - 187.0.0; 515961 at 180.4.0; 508207 at 169.4.0 - 171.0.0; 306357 at 161.0.0 (2026-11-09); 270913 at 149.1.0; 115035 at 146.0.1; 113934 at 144.0.0; 30761 at 135.2.0; 8575 at 108.4.0, 9103 at 110.2.0, 10257 at 110.8.0

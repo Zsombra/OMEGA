@@ -27,9 +27,9 @@ def test_directional_split_matches_the_clause_map():
 
 def test_the_measured_constants_flow_through():
     v = vocabulary()
-    assert set(v["anchors"]) == {"5m", "15m", "1h", "4h"}
+    assert set(v["anchors"]) == {"5m", "15m", "30m", "1h", "2h", "4h", "8h", "12h", "1d"}   # the four until v0.22.0 (2026-11-30)
     # the regime rung of a 4h strategy is 12h since the platform moved it (re-measured 2026-11-19 at 180.4.0; 1d before)
-    assert v["anchors"]["4h"] == {"cadence": "SWING", "regimeTimeframe": "12h"}
+    assert v["anchors"]["4h"] == {"cadence": "SWING", "regimeTimeframe": "12h", "modelled": True}
     assert v["universe"]["rankedMaxLimit"] == RANKED_LIMIT_MEASURED_MAX == 4
     assert v["universe"]["explicitMaxTickers"] == 50
     assert v["execution"]["defaults"] == PLATFORM_EXECUTION_DEFAULTS
@@ -81,7 +81,7 @@ def test_bad_weight_stance_and_anchor():
     base = PRESETS["trend-continuation"]
     assert "THESIS_BAD_WEIGHT" in _codes(replace(base, weights={"RSI": 5, "MACD": 2}))
     assert "THESIS_BAD_STANCE" in _codes(replace(base, stance="YOLO"))
-    assert "THESIS_UNMEASURED_ANCHOR" in _codes(replace(base, anchor="1d"))
+    assert "THESIS_UNMEASURED_ANCHOR" in _codes(replace(base, anchor="1w"))    # 1d until v0.22.0: the stage authors 1d (measured 2026-11-30) and refuses 1w
 
 
 def test_universe_bounds_are_the_measured_ones():

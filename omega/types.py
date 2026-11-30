@@ -10,12 +10,13 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 ABS_TIMEFRAMES = Literal["1m", "3m", "5m", "15m", "30m", "1h", "2h", "4h", "8h", "12h", "1d", "3d", "1w"]
-# MEASURED complete, 2026-08-28: the strategy-write schema's timeframe enum carries 13
-# values, but the server refuses every anchor outside these four with
-# REPORT_TIMEFRAME_NOT_AUTHORABLE, allowedDomain ['5m','15m','1h','4h']
-# (anchor_sweep_2026-08-28.json). Column abs timeframes above are a separate,
-# read-surface axis and keep all 13.
-ANCHOR_TIMEFRAMES = Literal["5m", "15m", "1h", "4h"]
+# The main candles the stage authors. MEASURED 2026-11-30 at contract 187.1.0 (data/audit/probes_187_1_2026-11-30.json,
+# `anchors`): the stage schema's timeframe enum carries 13 values; nine stage clean and 1m, 3m, 3d and 1w are refused
+# "Timeframe 'X' is not authorable as a main candle." (REPORT_TIMEFRAME_NOT_AUTHORABLE, allowedDomain these nine) -
+# the `timeframes` block the vocabulary serves, and the nine measured at 182.3.2. Until v0.22.0 this was the four
+# measured 2026-08-28 on the retired compile tool (anchor_sweep_2026-08-28.json: allowedDomain ['5m','15m','1h','4h']).
+# Column abs timeframes above are a separate, read-surface axis and keep all 13.
+ANCHOR_TIMEFRAMES = Literal["5m", "15m", "30m", "1h", "2h", "4h", "8h", "12h", "1d"]
 REL = Literal["anchor", "lower", "regime"]
 ORDERING = Literal["hi", "lo", "far", "near"]
 SIDE = Literal["support", "resistance"]

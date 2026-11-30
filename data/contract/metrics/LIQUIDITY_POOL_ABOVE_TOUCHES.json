@@ -47,7 +47,9 @@
             "DAY_OF_WEEK",
             "SWING_FRACTAL_HIGH_BARS_AGO",
             "SWING_FRACTAL_LOW_BARS_AGO",
+            "LIQUIDITY_POOL_ABOVE_AGE",
             "LIQUIDITY_POOL_BELOW_TOUCHES",
+            "LIQUIDITY_POOL_BELOW_AGE",
             "TRADES",
             "BUY_TRADES",
             "SELL_TRADES"
@@ -57,7 +59,9 @@
             "DAY_OF_WEEK",
             "SWING_FRACTAL_HIGH_BARS_AGO",
             "SWING_FRACTAL_LOW_BARS_AGO",
+            "LIQUIDITY_POOL_ABOVE_AGE",
             "LIQUIDITY_POOL_BELOW_TOUCHES",
+            "LIQUIDITY_POOL_BELOW_AGE",
             "TRADES",
             "BUY_TRADES",
             "SELL_TRADES"
@@ -74,7 +78,9 @@
             "DAY_OF_WEEK",
             "SWING_FRACTAL_HIGH_BARS_AGO",
             "SWING_FRACTAL_LOW_BARS_AGO",
+            "LIQUIDITY_POOL_ABOVE_AGE",
             "LIQUIDITY_POOL_BELOW_TOUCHES",
+            "LIQUIDITY_POOL_BELOW_AGE",
             "TRADES",
             "BUY_TRADES",
             "SELL_TRADES"
@@ -84,7 +90,9 @@
             "DAY_OF_WEEK",
             "SWING_FRACTAL_HIGH_BARS_AGO",
             "SWING_FRACTAL_LOW_BARS_AGO",
+            "LIQUIDITY_POOL_ABOVE_AGE",
             "LIQUIDITY_POOL_BELOW_TOUCHES",
+            "LIQUIDITY_POOL_BELOW_AGE",
             "TRADES",
             "BUY_TRADES",
             "SELL_TRADES"
@@ -108,7 +116,7 @@
   ],
   "study": "marketStructure",
   "rankScope": null,
-  "gloss": "how many bars since the nearest buyside liquidity pool above price formed, through this one, touched or rejected it — levelInteraction's touch_* or reject_* against the pool at exact contact (buffer 0) — a buyside pool forms on the bar that confirms an equal high — a recorded pivot high of length 3 within 0.1 × ATR(200) of the previous recorded one, the EQH rule — at the newer pivot's price, and stays intact until a close above it retires it; several pools are kept at once — computed by the server over this timeframe’s bars, in Smart Money Concepts legs: a pivot high of length n is a high above every high of the n bars after it, a pivot low a low below every low of the n bars after it, recorded alternately as the leg turns; absent when no pool is intact, and absent where a pool formed before the bars read prove the equal pivots could be nearer, so it can read absent while price trades beyond every close the bars read since then",
+  "gloss": "how many bars since the nearest buyside liquidity pool above price formed, through this one, touched or rejected it — levelInteraction's touch_* or reject_* against the pool at exact contact (buffer 0); at exact contact a bar rarely touches without passing through, so the count is in practice the wick sweeps the pool has survived, and 1 on a sweeping bar marks its first — a buyside pool forms on the bar that confirms an equal high — a recorded pivot high of length 3 within 0.1 × ATR(200) of the previous recorded one, the EQH rule — at the newer pivot's price, and stays intact until a close above it retires it; several pools are kept at once — computed by the server over this timeframe’s bars, in Smart Money Concepts legs: a pivot high of length n is a high above every high of the n bars after it, a pivot low a low below every low of the n bars after it, recorded alternately as the leg turns; absent when no pool is intact, and absent where a pool formed before the bars read prove the equal pivots could be nearer, so it can read absent while price trades beyond every close the bars read since then",
   "subjectKinds": [
     "evaluated-coin",
     "benchmark"
@@ -137,7 +145,9 @@
     "DAY_OF_WEEK",
     "SWING_FRACTAL_HIGH_BARS_AGO",
     "SWING_FRACTAL_LOW_BARS_AGO",
+    "LIQUIDITY_POOL_ABOVE_AGE",
     "LIQUIDITY_POOL_BELOW_TOUCHES",
+    "LIQUIDITY_POOL_BELOW_AGE",
     "TRADES",
     "BUY_TRADES",
     "SELL_TRADES",
@@ -150,7 +160,9 @@
     "DAY_OF_WEEK",
     "SWING_FRACTAL_HIGH_BARS_AGO",
     "SWING_FRACTAL_LOW_BARS_AGO",
+    "LIQUIDITY_POOL_ABOVE_AGE",
     "LIQUIDITY_POOL_BELOW_TOUCHES",
+    "LIQUIDITY_POOL_BELOW_AGE",
     "TRADES",
     "BUY_TRADES",
     "SELL_TRADES",

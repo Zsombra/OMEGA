@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from omega.activation import (ACTIVATION_PROBES, PLATFORM_ACTIVATION, conviction_emitted, served,
+from omega.activation import (ACTIVATION_PROBES_185_6 as ACTIVATION_PROBES, PLATFORM_ACTIVATION, conviction_emitted, served,
                               validate_activation)
 from omega.contract import stage_schema
 from omega.generate import AXES, PRESETS, plan

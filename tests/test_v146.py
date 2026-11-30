@@ -117,7 +117,7 @@ def test_the_capture_names_its_contract_build_and_source():
     # 146.0.0 capture is four `supersedes` down the write surface chain (161.0.0, 149.1.0, 148.1.0, then it)
     # 2026-11-12: found by version, not depth (tests/manifest_chain.py) - the pins moved 169.4.0 -> 171.0.0 that morning
     from tests.manifest_chain import surface
-    assert C.stage_schema() is not None and C.stage_schema()["contractVersion"] == "187.0.0"   # 186.0.0 until 2026-11-30, 185.6.0 until 2026-11-30, 185.2.0 until 2026-11-29, 184.3.2 until 2026-11-27, 182.3.2 until 2026-11-22, 180.4.0 until 2026-11-20, 171.0.0 until 2026-11-19, 149.1.0 until 2026-11-09, 161.0.0 until 2026-11-11, 168.3.0 / 169.4.0 until 2026-11-12
+    assert C.stage_schema() is not None and C.stage_schema()["contractVersion"] == "187.1.0"   # 187.0.0 until 2026-11-30, 186.0.0 until 2026-11-30, 185.6.0 until 2026-11-30, 185.2.0 until 2026-11-29, 184.3.2 until 2026-11-27, 182.3.2 until 2026-11-22, 180.4.0 until 2026-11-20, 171.0.0 until 2026-11-19, 149.1.0 until 2026-11-09, 161.0.0 until 2026-11-11, 168.3.0 / 169.4.0 until 2026-11-12
     assert surface("146.0.0")["schema"] == SCHEMA_146
 
 
@@ -276,8 +276,8 @@ def test_the_added_metrics_are_served_and_now_in_the_corpus():
     assert set(moves_180["added"]) == roster_180 - roster_168 and moves_180["retired"] == []
     assert ADDED_METRICS <= set(contract.metrics) and set(contract.metrics) == (
         (served - set(moves_161["retired"])) | added_148 | set(moves_161["added"]) | set(moves_168["added"])
-        | set(moves_180["added"]))
-    assert set(contract.metrics) == roster_180 and len(roster_168) == 581 and len(roster_180) == 586
+        | set(moves_180["added"]) | {"LIQUIDITY_POOL_ABOVE_AGE", "LIQUIDITY_POOL_BELOW_AGE"})   # 2026-11-30, 187.1.0: _moves_187_1.json
+    assert set(contract.metrics) - {"LIQUIDITY_POOL_ABOVE_AGE", "LIQUIDITY_POOL_BELOW_AGE"} == roster_180 and len(roster_168) == 581 and len(roster_180) == 586
     record = json.loads((CONTRACT_DIR / "metrics" / "_unmeasured_108.json").read_text(encoding="utf-8"))
     assert set(record["metrics"]).isdisjoint(ADDED_METRICS)
     assert set(record["history146"]["formerlyUnmeasured"]) == ADDED_METRICS
@@ -341,4 +341,4 @@ def test_the_version_moved_past_v0_10_2():
     # 0.19.0 on 2026-11-29 (contract 185.6.0: the ACTIVATION axis, tests/test_contract_185_6.py)
     # 0.20.0 on 2026-11-30 (contract 186.0.0: the activation policy is live, tests/test_contract_186.py)
     # 0.21.0 on 2026-11-30 (contract 187.0.0: every deployment kind follows the policy, tests/test_contract_187.py)
-    assert 'version = "0.10.2"' not in text and 'version = "0.21.0"' in text
+    assert 'version = "0.10.2"' not in text and 'version = "0.22.0"' in text

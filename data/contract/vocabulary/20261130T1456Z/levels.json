@@ -1,0 +1,11 @@
+{
+ "code": "RESULT_TOO_LARGE",
+ "message": "The result is 211382 characters, over the 150000-character cap; ask for less.",
+ "details": {
+  "limit": "result_chars",
+  "actual": 211382,
+  "maximum": 150000,
+  "nextAct": "narrow",
+  "correlationId": "233dccd1-be03-4a19-b6f5-b2d49b0deebf"
+ }
+}

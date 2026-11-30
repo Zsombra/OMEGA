@@ -95,7 +95,7 @@ def test_the_24_are_in_the_corpus_and_nothing_is_unmeasured(contract):
     # 2026-11-19, contract 180.4.0: 586 - the five keys of _moves_180_4.json in, none out
     moves_180 = _j(CONTRACT_DIR / "metrics" / "_moves_180_4.json")
     assert ADDED <= set(contract.metrics)
-    assert len(contract.metrics) == 534 + len(moves_168["added"]) + len(moves_180["added"]) == 586
+    assert len(contract.metrics) == 534 + len(moves_168["added"]) + len(moves_180["added"]) + 2 == 588   # + the two pool ages of _moves_187_1.json (2026-11-30, 187.1.0)
     for key in sorted(ADDED):
         assert (CONTRACT_DIR / "metrics" / f"{key}.json").is_file(), key
     # since 2026-11-05 the record lists the 206 keys of the 148.1.0 capture by name (none of these 24)
@@ -120,8 +120,8 @@ def test_the_market_family_is_the_13_mkt_metrics(contract):
     # the 146.0.1 read three `previous` down since the 161.0.0 re-read of 2026-11-09 (it was two before it); five down
     # since 2026-11-11, which read the categories twice (18:23Z at 168.2.0, 22:32Z at 168.3.0)
     # six down since 2026-11-19 (the 180.4.0 read on top); seven since 2026-11-20 (the 182.3.2 read);
-    # eight since 2026-11-22 (the 184.3.2 read)
-    assert categories["_refreshed"]["previous"]["previous"]["previous"]["previous"]["previous"]["previous"][
+    # eight since 2026-11-22 (the 184.3.2 read); nine since 2026-11-30 (the 187.1.0 read)
+    assert categories["_refreshed"]["previous"]["previous"]["previous"]["previous"]["previous"]["previous"]["previous"][
         "previous"]["previous"]["contractVersion"] == "146.0.1"
     # a market metric spreads over market metrics only (the served spreadOperands of each of the ten that offer spread)
     for key in sorted(MKT):
@@ -166,7 +166,7 @@ def test_the_subject_domains_partition_the_served_enum(contract):
     moves_180 = _j(CONTRACT_DIR / "metrics" / "_moves_180_4.json")
     assert set(coin["metrics"]) | set(market["metrics"]) | set(SUBJECTS["noSubject"]) == (
         (set(contract.metrics) - added_148 - set(moves_161["added"]) - set(moves_168["added"])
-         - set(moves_180["added"]))
+         - set(moves_180["added"]) - {"LIQUIDITY_POOL_ABOVE_AGE", "LIQUIDITY_POOL_BELOW_AGE"})
         | set(moves_161["retired"]))
     assert SUBJECTS["servedEnumCount"] == 326 and list(SUBJECTS["noSubject"]) == ["PAR_DEV"]
     assert "is not read on a evaluated-coin section's bars" in coin["refusal"]
@@ -328,7 +328,7 @@ def test_the_manifest_chain_and_the_templates():
     # 171.0.0 -> 169.4.0 -> 168.3.0 -> 161.0.0 -> 146.0.1
     from tests.manifest_chain import extraction, surface, versions
     # 180.4.0 on top since 2026-11-19; 182.3.2 since 2026-11-20; 184.3.2 since 2026-11-22
-    assert versions(MANIFEST)[:8] == ["184.3.2", "182.3.2", "180.4.0", "171.0.0", "169.4.0", "168.3.0", "161.0.0",
+    assert versions(MANIFEST)[:9] == ["187.1.0", "184.3.2", "182.3.2", "180.4.0", "171.0.0", "169.4.0", "168.3.0", "161.0.0",
                                       "146.0.1"]
     ext = extraction("146.0.1", MANIFEST)
     assert ext["servedContractVersion"] == "146.0.1" and ext["extractedOn"] == "2026-11-02"
@@ -355,7 +355,10 @@ def test_the_manifest_chain_and_the_templates():
     # 2026-11-19: the 180.4.0 read on top, every earlier one a `previous` deeper
     # 2026-11-20: the 182.3.2 read on top (nothing moved), the 180.4.0 one its `previous`
     # 2026-11-22: the 184.3.2 read on top (nothing moved), the 182.3.2 one its `previous`
+    # 2026-11-30: the 187.1.0 read on top (nothing moved), the 184.3.2 one its `previous`
     shared = _j(CONTRACT_DIR / "vocabulary" / "_shared.json")["_refreshed"]
+    assert shared["contractVersion"] == "187.1.0" and shared["moved"] == shared["previous"]["moved"]
+    shared = shared["previous"]
     assert shared["contractVersion"] == "184.3.2" and shared["moved"] == shared["previous"]["moved"]
     shared = shared["previous"]
     assert shared["contractVersion"] == "182.3.2" and shared["moved"] == [
@@ -381,4 +384,4 @@ def test_the_version_moved_past_0_11_0():
     # 0.19.0 on 2026-11-29 (contract 185.6.0, tests/test_contract_185_6.py)
     # 0.20.0 on 2026-11-30 (contract 186.0.0, tests/test_contract_186.py)
     # 0.21.0 on 2026-11-30 (contract 187.0.0, tests/test_contract_187.py)
-    assert 'version = "0.21.0"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert 'version = "0.22.0"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")

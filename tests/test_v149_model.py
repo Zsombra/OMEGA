@@ -309,7 +309,7 @@ def test_the_moves_record(contract):
     # 2026-11-19, contract 180.4.0 (extraction 20261119b): 586 - the five keys of _moves_180_4.json in, none out
     moves_180 = _j(CONTRACT_DIR / "metrics" / "_moves_180_4.json")
     assert set(MOVES["added"]) <= set(contract.metrics)
-    assert len(contract.metrics) == 534 + len(moves_168["added"]) + len(moves_180["added"]) == 586
+    assert len(contract.metrics) == 534 + len(moves_168["added"]) + len(moves_180["added"]) + 2 == 588   # + the two pool ages of _moves_187_1.json (2026-11-30, 187.1.0)
     for key, knobs in MOVES["parametersServed"].items():
         assert list(contract.metric(key).parameters) == knobs, key
 
@@ -323,6 +323,7 @@ def test_the_vocabulary_read_at_149_1_0(contract):
     # 2026-11-19, contract 180.4.0: re-read 20:58Z on top; the 168.3.0 read is its `previous`
     # 2026-11-20, contract 182.3.2: re-read 14:35Z on top (nothing moved); the 180.4.0 read is its `previous`
     # 2026-11-22, contract 184.3.2: re-read 05:07Z on top (nothing moved); the 182.3.2 read is its `previous`
+    assert shared["_refreshed"]["contractVersion"] == "187.1.0"; shared = {"_refreshed": shared["_refreshed"]["previous"], **{k: v for k, v in shared.items() if k != "_refreshed"}}   # 2026-11-30: re-read 14:56Z on top, nothing moved
     assert shared["_refreshed"]["contractVersion"] == "184.3.2"
     assert shared["_refreshed"]["previous"]["contractVersion"] == "182.3.2"
     assert shared["_refreshed"]["previous"]["previous"]["contractVersion"] == "180.4.0"

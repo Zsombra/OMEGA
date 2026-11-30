@@ -1,0 +1,31 @@
+{
+ "contractVersion": "187.1.0",
+ "buildSha": "f46db585b70306888380c9686a2bc606900e376b",
+ "versionAtEnd": "187.1.0",
+ "buildShaAtEnd": "f46db585b70306888380c9686a2bc606900e376b",
+ "contractMoved": false,
+ "_what": "Run record for the 2026-11-30 live coverage sweep: what was asked for, what the platform refused, and every shape whose omega-predicted header did not turn up in the render. Kept OUT of data/contract/columns/ so none of these strings can be mistaken for a rendered header. A stopped run (complete false) judges header agreement on the shapes it sent, never on the ones it did not.",
+ "capturedAt": "2026-11-30T16:03:37Z",
+ "how": "preview_strategy_report via one long-lived mcporter runtime (scripts/mcporter_runtime.mjs, EXTRACTION_TRANSPORT=runtime), read-only, BTC only, 32 columns per custom section, up to 4 sections per call; refused batches bisected to the offending column.",
+ "scope": "structural",
+ "marketScope": null,
+ "benchmarkTicker": null,
+ "metricsRestrictedTo": null,
+ "shapesTargeted": 6,
+ "shapesRequested": 6,
+ "batches": [
+  {
+   "batch": 1,
+   "columns": 6,
+   "headers": 14
+  }
+ ],
+ "complete": true,
+ "aborted": null,
+ "headersMinted": 14,
+ "refusalCount": 0,
+ "refusals": [],
+ "predictedButNotRenderedCount": 0,
+ "predictedButNotRendered": [],
+ "headersWritten": true
+}

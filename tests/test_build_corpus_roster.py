@@ -24,11 +24,11 @@ AGE = {"LIQUIDITY_POOL_ABOVE_AGE", "LIQUIDITY_POOL_BELOW_AGE"}
 
 
 @pytest.fixture
-def roster_184(monkeypatch):
-    """The roster as it stood at 184.3.2 (2026-11-22 .. 11-27): the 185 roster less the two keys 185.2.0 added, nothing
-    unmeasured - the state categories.json (the 184.3.2 vocabulary read) was taken in."""
-    monkeypatch.setattr(bc, "METRIC_ENUM", [m for m in bc.METRIC_ENUM if m not in AGE])
-    monkeypatch.setattr(bc, "UNMEASURED", set())
+def roster_184():
+    """From 2026-11-27 to 2026-11-30 this cut the roster back to 184.3.2's (the 185 roster less the two keys 185.2.0
+    added, nothing unmeasured): the state categories.json was taken in. Since the 187.1.0 re-extraction (2026-11-30)
+    the batches, the roster and categories.json are of one contract again and the fixture changes nothing."""
+    assert not bc.UNMEASURED and AGE <= set(bc.METRIC_ENUM)
 
 
 def test_the_stored_batches_reconcile_with_the_served_roster(capsys, roster_184):
@@ -38,8 +38,8 @@ def test_the_stored_batches_reconcile_with_the_served_roster(capsys, roster_184)
     # 161.0.0 (2026-11-09): 534 (BB_TOUCH retired, three added); 168.3.0 (2026-11-11): 581 (47 added, _moves_168.json) -
     # the roster is now the read schema's enum (condition_vocabulary_108.json reportColumn.metric.enumSource)
     # 180.4.0 (2026-11-19): 586 (five added, _moves_180_4.json)
-    assert (len(bc.METRIC_ENUM), len(bc.UNMEASURED)) == (586, 0)
-    assert "586/586 metrics measured;" in capsys.readouterr().out
+    assert (len(bc.METRIC_ENUM), len(bc.UNMEASURED)) == (588, 0)   # 2026-11-30, contract 187.1.0: 588, the two LIQUIDITY_POOL_*_AGE measured
+    assert "588/588 metrics measured;" in capsys.readouterr().out
 
 
 def test_at_185_the_two_keys_known_by_name_leave_the_family_counts_unreconciled():
@@ -47,9 +47,15 @@ def test_at_185_the_two_keys_known_by_name_leave_the_family_counts_unreconciled(
     known by name (_unmeasured_108.json). categories.json is the 184.3.2 vocabulary read (not re-read at 185), so no
     family is short and the check refuses, as it did at 148.1.0 until the re-extraction: build_corpus does not run on
     this corpus until the vocabulary and the two hints are read."""
-    assert (len(bc.METRIC_ENUM), bc.UNMEASURED, len(bc.MEASURED)) == (588, AGE, 586)
+    # 2026-11-30, contract 187.1.0: the vocabulary and the two hints were read; the 185 state is rebuilt here
+    assert (len(bc.METRIC_ENUM), bc.UNMEASURED, len(bc.MEASURED)) == (588, set(), 588)
+    records = {name: record for name, record in bc.merge_metrics().items() if name not in AGE}
+    categories = json.loads(json.dumps(CATEGORIES))
+    for c in categories["categories"]:
+        if c["category"] == "structure":
+            c["metricCount"] -= 2                  # the 184.3.2 read: 38
     with pytest.raises(SystemExit, match="but 2 metrics are listed unmeasured"):
-        bc.verify(bc.merge_metrics(), CATEGORIES)
+        bc.verify(records, categories, AGE)
 
 
 def test_a_missing_measured_metric_still_fails():
@@ -97,7 +103,7 @@ def test_the_matrix_has_no_column_for_a_served_but_unextracted_transform():
     ids = [t["id"] for t in shared["transforms"]]
     assert {"ema", "rma", "wma", "rsi", "cci"} <= set(ids) and len(ids) == 29   # 161.0.0 (2026-11-09): roc added (29 catalogue ids)
     rows = bc.build_composability(bc.merge_metrics(), shared)
-    assert {"ema", "rma", "wma", "rsi", "cci"} <= {r["transform"] for r in rows} and len(rows) == 586 * 29   # 180.4.0 (2026-11-19): 586 x 29; 161.0.0 (2026-11-09): 534 metrics x 29 transforms; 168.3.0 (2026-11-11): 581 x 29
+    assert {"ema", "rma", "wma", "rsi", "cci"} <= {r["transform"] for r in rows} and len(rows) == 588 * 29   # 187.1.0 (2026-11-30): 588 x 29; 180.4.0 (2026-11-19): 586 x 29; 161.0.0 (2026-11-09): 534 metrics x 29 transforms; 168.3.0 (2026-11-11): 581 x 29
     fake = json.loads(json.dumps(shared))
     fake["transforms"].append({"id": "notExtracted", "label": "x"})
     assert "notExtracted" not in {r["transform"] for r in bc.build_composability(bc.merge_metrics(), fake)}

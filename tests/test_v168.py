@@ -76,13 +76,13 @@ def test_the_manifest_counts_are_the_corpus():
     assert (at_180["metrics"], at_180["structuralShapes"], at_180["operandExpandedShapes"]) == (586, 27424, 515961)
     # 2026-11-22: the corpus moved to 184.3.2 (five glosses and nothing else, _moves_184.json): the same counts
     at_182 = extraction_of("182.3.2", MANIFEST)["counts"]
-    now = extraction_of("184.3.2", MANIFEST)["counts"]
+    now = extraction_of("184.3.2", MANIFEST)["counts"]; top = extraction_of("187.1.0", MANIFEST)["counts"]   # 2026-11-30: the corpus moved to 187.1.0
     assert {k: v for k, v in now.items() if k != "_note"} == {k: v for k, v in at_182.items() if k != "_note"}
-    assert (now["metrics"], now["families"], now["authorableTransforms"]) == (
-        len(c.metrics), len({m.family for m in c.metrics.values()}), len(c.transforms)) == (586, 14, 30)
-    assert (now["composabilityCells"], now["composabilityLegal"]) == (586 * 30, legal) == (17580, 4771)
-    assert now["structuralShapes"] == len(enumerate_shapes()) == 27424
-    assert now["operandExpandedShapes"] == len(enumerate_shapes(expand_operands=True)) == 515965
+    now = top; assert (now["metrics"], now["families"], now["authorableTransforms"]) == (
+        len(c.metrics), len({m.family for m in c.metrics.values()}), len(c.transforms)) == (588, 14, 30)
+    assert (now["composabilityCells"], now["composabilityLegal"]) == (588 * 30, legal) == (17640, 4779)
+    assert now["structuralShapes"] == len(enumerate_shapes()) == 27436
+    assert now["operandExpandedShapes"] == len(enumerate_shapes(expand_operands=True)) == 516153   # 515965 until 187.1.0
     assert counts["platformSectionTemplates"] == len(c.platform_templates) == 22
 
 
@@ -113,7 +113,7 @@ def test_the_write_schema_names_a_metric_by_pattern_and_the_roster_is_the_read_s
     assert served["count"] == 588 and set(served["enum"]) == set(load().metrics) | set(load().unmeasured_metrics)
     assert all(__import__("re").fullmatch(key["pattern"], name) for name in served["enum"])
     # 168.3.0 until 2026-11-12, 169.4.0 until 2026-11-27: the two keys 185.2.0 added, known by name
-    assert set(UNMEASURED["metrics"]) == {"LIQUIDITY_POOL_ABOVE_AGE", "LIQUIDITY_POOL_BELOW_AGE"} and UNMEASURED["servedAt"] == "169.4.0"   # (each 185 key names its own servedAt)
+    assert set(UNMEASURED["metrics"]) == set() and UNMEASURED["servedAt"] == "187.1.0"   # 2026-11-30: the two measured at 187.1.0;   # (each 185 key names its own servedAt)
 
 
 def test_the_moves_record_is_the_corpus_against_161():
@@ -207,7 +207,10 @@ def test_the_structure_zone_flag_spells_close_and_every_168_knob_cell_is_rendere
     pool = Column(metric="LIQUIDITY_POOL_ABOVE", transformId="value", timeframe=ANCHOR, equalBars=4, equalThreshold=0.2)
     assert _codes(pool) == [] and [o.header for o in outputs_for(pool, c)] == ["poolAbove_e4_atr0.2"]
     served = {name: frozenset(m.parameters) for name, m in c.metrics.items() if m.parameters}
-    assert served == KNOB_SPELLING_RENDERED and sum(map(len, served.values())) == 191
+    ages = {"LIQUIDITY_POOL_ABOVE_AGE", "LIQUIDITY_POOL_BELOW_AGE"}    # 2026-11-30, 187.1.0: serve equalBars / equalThreshold, never rendered off their defaults
+    assert {m: k for m, k in served.items() if m not in ages} == KNOB_SPELLING_RENDERED and sum(map(len, served.values())) == 191 + 4
+    assert all(served[m] == {"equalBars", "equalThreshold"} for m in ages)
+    assert _codes(Column(metric="LIQUIDITY_POOL_ABOVE_AGE", transformId="value", timeframe=ANCHOR, equalBars=4)) == [("KNOB_SPELLING_UNMEASURED", "column.equalBars")]
 
 
 # --- served and not modelled yet ---------------------------------------------------------------------------------------
@@ -240,7 +243,7 @@ def test_a_spread_operand_under_an_average_was_unbuildable_at_168_and_is_modelle
     c = load()
     assert sum(1 for name in c.metrics
                if json.loads((ROOT / f"data/contract/metrics/{name}.json").read_text(encoding="utf-8"))
-               .get("spreadAverageOperands")) == 506      # 501 until 180.4.0 (2026-11-19)
+               .get("spreadAverageOperands")) == 508      # 506 until 187.1.0 (2026-11-30: the two pool ages); 501 until 180.4.0 (2026-11-19)
     assert Operand(metric="EMA20", transformId="ema", window=5).averaged
     assert not Operand(metric="EMA20").averaged
     with pytest.raises(ValidationError):

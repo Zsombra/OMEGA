@@ -88,8 +88,17 @@ SCHEMA_BOUNDS: dict = {
 #   0.01-50, compiled viable and persisted un-clamped in postState
 #   (bounds_edges_2026-08-28.json). The schema governs the write; outside-catalog
 #   values draw a warning for the agent-facing surface, not an error.
-CATALOG_BOUNDS: dict = {"minAtrPct": (0.1, 10), "minRiskRewardRatio": (0.5, 3)}
+#
+# 2026-11-30, contract 187.1.0 (OMEGA v0.22.0): minRiskRewardRatio RE-MEASURED on the stage
+# (data/audit/probes_187_1_2026-11-30.json `riskReward`, one discarded create draft). The band is 0.5 .. 5, both
+# inclusive: 0.5, 1.5, 3, 3.25 and 5 stage clean; 0.25, 0 and -0.25 are refused "minRiskRewardRatio (X) must be >=
+# 0.5" and 10 "minRiskRewardRatio (10) must be <= 5" (a draft error on the dial, details null). The upper edge was 3 on
+# the retired compile tool (2026-08-28); the lower edge stands. The served schemas are looser than the stage on both
+# sides: the stage's input declares a bare number, get_strategy's output `exclusiveMinimum` 0 and no maximum.
+# 5.25 .. 9.75 were not sent. minAtrPct was not re-measured: its row is the 2026-08-28 one.
+CATALOG_BOUNDS: dict = {"minAtrPct": (0.1, 10), "minRiskRewardRatio": (0.5, 5)}
 CATALOG_BOUND_ENFORCED: dict = {"minRiskRewardRatio": True, "minAtrPct": False}
+RISK_REWARD_PROBES = "data/audit/probes_187_1_2026-11-30.json"
 # A step the strategy write enforces as a draft error on the dial, below the published schema (which declares no
 # multipleOf): minRiskRewardRatio 2.2 staged at 171.0.0 answered "minRiskRewardRatio must be a multiple of 0.25"
 # (data/audit/exit_plan_runner_171_2026-11-12.json, probe W2); 2.25 and 2.5 staged without it (W2b, W1). An UPDATE
@@ -138,10 +147,12 @@ def validate_execution(overrides: dict) -> list[Finding]:
                 # CATALOG_BOUND_ENFORCED): R:R violations refuse at the write, ATR
                 # ones pass through un-clamped.
                 if CATALOG_BOUND_ENFORCED[k]:
+                    edge = f"must be >= {lo}" if v < lo else f"must be <= {hi}"
                     out.append(Finding("error", "EXECUTION_OUTSIDE_CATALOG_BOUND",
                                        f"execution.{k}",
-                                       f"{k}={v} is outside the catalog's {lo}-{hi}, which "
-                                       f"the write validator enforces (measured 2026-08-28)"))
+                                       f"{k}={v} is outside {lo}-{hi}: the stage refuses it as a draft error on the "
+                                       f"dial, \"{k} ({v}) {edge}\" (measured 2026-11-30 at 187.1.0, "
+                                       f"{RISK_REWARD_PROBES} riskReward)"))
                 else:
                     out.append(Finding("warning", "EXECUTION_OUTSIDE_CATALOG_BOUND",
                                        f"execution.{k}",

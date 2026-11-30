@@ -4,10 +4,10 @@
 
 A transform is **how you read** a metric. There are 29 authorable transforms omega has extracted.
 Crucially the metric×transform matrix is a **sparse partial function**, not a grid:
-only **4771 of 586×29 = 16994** cells are legal
-(**28.1%** density).
+only **4779 of 588×29 = 17052** cells are legal
+(**28.0%** density).
 
-Against the column `transformId` enum the contract 187.0.0 write schema serves (`data/contract/stage_strategy_draft/schema_20261130T063410Z.json`):
+Against the column `transformId` enum the contract 187.1.0 write schema serves (`data/contract/stage_strategy_draft/schema_20261130T145603Z.json`):
 
 - **`bandTouch` is retired** — extracted, no longer served; it is dropped from every metric's transforms in doc 01 and here, and `omega.validate` refuses it (`TRANSFORM_RETIRED`). Its reference entry is kept as history.
 
@@ -21,7 +21,7 @@ Select one value at the requested offset.
 output = {base}[t - {offset}]
 ```
 
-- **Supported on:** 584 metric(s)
+- **Supported on:** 586 metric(s)
 - **Emits:** 1
 - **Null behaviour:** Returns null when the requested slot is absent or the source value is null.
 - **Parameters:**
@@ -36,7 +36,7 @@ Render the recent build-up plus its rising, falling, or flat direction.
 slots = the newest {window} bars of {base}, present or not; trend = compare(oldest non-null slot, now)
 ```
 
-- **Supported on:** 190 metric(s)
+- **Supported on:** 192 metric(s)
 - **Emits:** window + 1 — window value slots (_t{n-1}..._t1, _now) plus one _trend direction output.
 - **Null behaviour:** A bar with no value is a null slot, and now is null when the newest bar has none; the trend is null when now is null or fewer than two bars hold a value.
 - **Parameters:**
@@ -66,7 +66,7 @@ Compare the base with one same-unit operand: a difference for a comparable unit,
 output = comparable(unit) ? {base} − {inputs[0]} : (({base} − {inputs[0]}) / {inputs[0]}) × 100
 ```
 
-- **Supported on:** 506 metric(s)
+- **Supported on:** 508 metric(s)
 - **Emits:** 1
 - **Null behaviour:** Returns null when either operand is null, or, for an asset-relative unit, when the operand is zero. An averaged side (an operand `{ metric, transformId, window }`, or the base of `metric × average × spread`) is the average with each bar as its newest, null where that average is. A session-profile level is read at each completed bar as it stood when the bar opened: a level formed before the bar from that bar's own snapshot, a level formed from its own bar (a developing value area, a session's running high) from the prior bar's snapshot in the same period instance, so a value stamped inside a completed bar is never part of that bar's read; null on the instance's first bar and where the snapshot is not held. A live read's forming bar reads the level bound at the read instant, the value a display shows.
 - **Parameters:**
@@ -97,7 +97,7 @@ Measure how directly the series travelled: net movement divided by the total dis
 output = |{base}[t] - {base}[t - {window}]| / sum(|{base}[i] - {base}[i-1]|) over the newest {window} changes
 ```
 
-- **Supported on:** 166 metric(s)
+- **Supported on:** 168 metric(s)
 - **Emits:** 1
 - **Null behaviour:** Returns null when the series holds fewer bars than the window reads (its changes plus one), when the newest or the oldest of them has no value, when fewer than two hold a value, or when every consecutive change is zero (a flat series has no efficiency).
 - **Parameters:**
@@ -297,7 +297,7 @@ Classify current price proximity to the canonical upper and lower bands.
 output = bandTouch(base, current price)
 ```
 
-- **Retired** at contract 187.0.0: not in the served enum; the 61.2.0 extraction offered it on 0 metric(s)
+- **Retired** at contract 187.1.0: not in the served enum; the 61.2.0 extraction offered it on 0 metric(s)
 - **Emits:** 1
 - **Null behaviour:** Returns null when the price or band values required by the classifier are unavailable.
 - **Parameters:** none
@@ -469,7 +469,7 @@ output = 100 · ({base}[t] − {base}[t − {window}]) / {base}[t − {window}]
 
 | Unit | Size | Members |
 |---|---|---|
-| `count` | 12 | `BUY_TRADES`, `DAY_OF_WEEK`, `LIQUIDITY_POOL_ABOVE_TOUCHES`, `LIQUIDITY_POOL_BELOW_TOUCHES`, `REGIME_MOM_BEAR_VOTES`, `REGIME_MOM_BULL_VOTES`, `REGIME_RUN_BARS`, `SELL_TRADES`, `SWING_FRACTAL_HIGH_BARS_AGO`, `SWING_FRACTAL_LOW_BARS_AGO`, `TRADES`, `UTC_HOUR` |
+| `count` | 14 | `BUY_TRADES`, `DAY_OF_WEEK`, `LIQUIDITY_POOL_ABOVE_AGE`, `LIQUIDITY_POOL_ABOVE_TOUCHES`, `LIQUIDITY_POOL_BELOW_AGE`, `LIQUIDITY_POOL_BELOW_TOUCHES`, `REGIME_MOM_BEAR_VOTES`, `REGIME_MOM_BULL_VOTES`, `REGIME_RUN_BARS`, `SELL_TRADES`, `SWING_FRACTAL_HIGH_BARS_AGO`, `SWING_FRACTAL_LOW_BARS_AGO`, `TRADES`, `UTC_HOUR` |
 | `fraction` | 6 | `BB_PCT_B`, `BUY_PRESSURE`, `BUY_PRES_BN`, `BUY_PRES_CB`, `CLOSE_LOCATION`, `SPOT_DOMINANCE` |
 | `largeCount` | 5 | `BUY_VOLUME`, `SELL_VOLUME`, `SPOT_AVG_TRADE`, `VOLUME`, `VOL_SMA20` |
 | `oscillator` | 20 | `ADX`, `CCI20`, `CMF20`, `DI_MINUS`, `DI_PLUS`, `MFI14`, `QQE_RSI_MA`, `QQE_STOP`, `REGIME_CRASH_MARGIN`, `REGIME_TREND_MARGIN`, `RSI14`, `RSI2`, `RSI7`, `STOCH_D`, `STOCH_K`, `STOCH_RSI_D`, `STOCH_RSI_K`, `WILLR14`, `WT1`, `WT2` |

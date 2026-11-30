@@ -56,7 +56,7 @@ from scripts.render_coverage import (
 # metric is the operand of an existing chain, + 270 where HIGH_DEV / LOW_DEV is - a per-bar operand now, so a series chain
 # takes it). The chained `spread` 168 serves after an average (spread as the OUTER) is unmeasured and not among them.
 # 2026-11-19, contract 180.4.0 (OMEGA v0.15.0, _moves_180_4.json): five keys in (ATH in every price operand list, the four day / week levels as anchor-rung operands), and the announced v181 rule leaves out every reference price (CLOSE, LAST) as the plain operand of a spread whose base is not one: 327674.
-EXPANDED_SPREAD_SHAPES = 327674   # 322892 at 169.4.0 - 171.0.0
+EXPANDED_SPREAD_SHAPES = 327800   # 327674 at 180.4.0 - 187.0.0 (2026-11-30, 187.1.0: the two pool ages as operands of twelve count-unit records); 322892 at 169.4.0 - 171.0.0
 
 
 @pytest.fixture(scope="module")
@@ -96,7 +96,7 @@ def test_rendered_headers_spans_every_cache():
     # non-spread pass (-nonspread) and the three knob-spelling probe caches (_probe_168_knobs_2026-11-11-{a,b,c}.json)
     # 44 since 2026-11-12: + the 169.4.0 authoring probe headers (_probe_169_2026-11-12.json, -c.json) and the chained
     # spread's structural sweep, coin and market (_coverage_sweep_2026-11-12.json, -market.json)
-    assert len(SEEN_FILES) == 46   # 46 since 2026-11-20 (the 182.3.2 probes); 45 since 2026-11-19 (the 180.4.0 structural sweep); 44 since 2026-11-12; 40 since 2026-11-11; 36 with the structural sweep alone; 35 since 2026-11-10; 30 from the second knob probe of 2026-11-08; 29 until the second knob probe of 2026-11-08; 20 at 144.0.0: 17 at 135.2.0 + the two 2026-10-30 sweeps and the 144 probe headers
+    assert len(SEEN_FILES) == 47   # 47 since 2026-11-30 (the 187.1.0 structural sweep); 46 since 2026-11-20 (the 182.3.2 probes); 45 since 2026-11-19 (the 180.4.0 structural sweep); 44 since 2026-11-12; 40 since 2026-11-11; 36 with the structural sweep alone; 35 since 2026-11-10; 30 from the second knob probe of 2026-11-08; 29 until the second knob probe of 2026-11-08; 20 at 144.0.0: 17 at 135.2.0 + the two 2026-10-30 sweeps and the 144 probe headers
     seen = rendered_headers()
     assert len(seen) > 900
     # The point of this test is bug 2 itself: NO single cache is the record. Assert that
@@ -216,7 +216,10 @@ def test_structural_coverage_is_complete(contract):
     # 0 mispredicted: data/audit/coverage_sweep_2026-11-12.json, -market.json).
     # 24399 at 180.4.0 (2026-11-19): the 160 structural shapes the five added keys opened, every one rendered by that
     # day's sweep (data/audit/coverage_sweep_2026-11-19.json: 172 headers, 0 refusals, 0 mispredicted)
-    assert (cov, len(unc)) == (24399, 0), (
+    # 24405 at 187.1.0 (2026-11-30): the 6 structural shapes the two LIQUIDITY_POOL_*_AGE opened (value, trajectory,
+    # efficiency each; their spread is an unexpanded placeholder), every one rendered by that day's sweep
+    # (data/audit/coverage_sweep_2026-11-30.json: 14 headers, 0 refusals, 0 mispredicted)
+    assert (cov, len(unc)) == (24405, 0), (
         "a structural shape is enumerated that has never been rendered")
 
 
@@ -280,7 +283,10 @@ def test_live_coverage_is_complete(contract):
     # 182.3.2 (2026-11-20, OMEGA v0.16.0): 515,945 expanded shapes less placeholders - four more than at 180.4.0, CLOSE's
     # own averages spread against LAST (v181, served: the base decides), each rendered that day (COV): 53,810 rendered.
     # The unrendered are the same spread operand pairs as at 180.4.0.
-    assert (cov, len(unc)) == (53810, 298470 + 163665), (
+    # 187.1.0 (2026-11-30, OMEGA v0.22.0): 516,133 expanded shapes less placeholders. 53,816 rendered: the 53,810
+    # above and the 6 structural shapes of that day's sweep. The deliberate stop grew by the pairs the two pool ages
+    # opened as spread operands and as spread bases: 298,596 unchained pairs and 163,721 chained ones.
+    assert (cov, len(unc)) == (53816, 298596 + 163721), (
         "live coverage regressed - a shape is enumerated that has never been rendered")
-    assert byt["spread"] == 298470 and sum(byt.values()) == 298470 + 163665
+    assert byt["spread"] == 298596 and sum(byt.values()) == 298596 + 163721
     assert all(s.transform == "spread" or s.chained == "spread" for s in unc)

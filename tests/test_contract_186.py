@@ -12,7 +12,7 @@ import json
 from dataclasses import replace
 from pathlib import Path
 
-from omega.activation import ACTIVATION_PROBES, PLATFORM_ACTIVATION, served
+from omega.activation import ACTIVATION_PROBES_185_6 as ACTIVATION_PROBES, PLATFORM_ACTIVATION, served
 from omega.contract import stage_schema
 from omega.generate import AXES, PRESETS, plan
 from tests.manifest_chain import surface, versions
@@ -78,8 +78,8 @@ def test_the_manager_row_agrees_on_all_six_tools():
 def test_the_manifest_names_186_0_0_over_185_6_0_and_the_extraction_stays_184_3_2():
     manifest = json.loads((ROOT / "data/contract/_manifest.json").read_text(encoding="utf-8"))
     ws = manifest["writeSurface"]
-    assert versions(ws)[:4] == ["187.0.0", "186.0.0", "185.6.0", "185.2.0"]
-    ws = surface("186.0.0", manifest)                                             # one level down since 187.0.0
+    assert versions(ws)[:5] == ["187.1.0", "187.0.0", "186.0.0", "185.6.0", "185.2.0"]
+    ws = surface("186.0.0", manifest)                                             # one level down since 187.0.0, two since 187.1.0
     assert (ws["servedContractVersion"], ws["buildSha"], ws["notedAt"]) == (
         "186.0.0", "05dfa0aa98a3e766ce46bd18bba1a5511e929604", "2026-11-30")
     assert ws["schema"] == "data/contract/stage_strategy_draft/schema_20261130T035112Z.json"
@@ -88,7 +88,9 @@ def test_the_manifest_names_186_0_0_over_185_6_0_and_the_extraction_stays_184_3_
     below = ws["supersedes"]
     assert below is surface("185.6.0", manifest) and below["buildSha"].startswith("105cd991")
     assert below["schema"] == "data/contract/stage_strategy_draft/schema_20261129T053712Z.json"
-    assert manifest["servedContractVersion"] == "184.3.2"                         # no metric re-extraction
+    # no metric re-extraction in that pass: the extraction stayed 184.3.2 until the 187.1.0 one (2026-11-30)
+    from tests.manifest_chain import versions as _versions
+    assert _versions(manifest)[:2] == ["187.1.0", "184.3.2"]
     # 0.20.0 until contract 187.0.0 the same day (0.21.0, tests/test_contract_187.py)
 
 

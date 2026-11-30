@@ -57,7 +57,7 @@ def test_the_corpus_plus_the_unmeasured_record_is_the_whole_served_enum():
     assert set(c.metrics) | set(c.unmeasured_metrics) == set(SERVED)
     # 2026-11-27, contract 185.2.0: 588 - two keys added (LIQUIDITY_POOL_ABOVE_AGE / _BELOW_AGE), known by name only
     assert len(SERVED) == 534 + len(moves_168["added"]) + len(moves_180["added"]) + 2 == 588
-    assert len(c.metrics) == 586 and set(RECORD["metrics"]) == set(c.unmeasured_metrics) == {"LIQUIDITY_POOL_ABOVE_AGE", "LIQUIDITY_POOL_BELOW_AGE"}
+    assert len(c.metrics) == 588 and set(RECORD["metrics"]) == set(c.unmeasured_metrics) == set()   # 2026-11-30, 187.1.0: both measured (586 + the two known by name until then)
     assert len(RECORD["history148"]["formerlyUnmeasured"]) == 206
     assert set(RECORD["formerlyUnmeasured"]) == V100 | V101_1 and RECORD["measuredOn"] == "2026-10-13"
     assert len(RECORD["history146"]["formerlyUnmeasured"]) == 24 and RECORD["history146"]["measuredOn"] == "2026-11-02"
@@ -67,7 +67,9 @@ def test_the_corpus_plus_the_unmeasured_record_is_the_whole_served_enum():
     # tests/test_v149_surface.py) - so servedAt is 168.3.0 and listedOn 2026-11-11
     # 2026-11-12, contract 169.4.0 (OMEGA v0.13.1): `spread` measured and modelled - the record empty again, servedAt the
     # contract it was emptied at, the entry in history169
-    assert RECORD["servedAt"] == "169.4.0" and RECORD["listedOn"] == "2026-11-11"
+    # 2026-11-27, contract 185.2.0: two metrics listed by name; 2026-11-30, contract 187.1.0: both measured - the
+    # record empty again and servedAt the contract it was emptied at
+    assert RECORD["servedAt"] == "187.1.0" and RECORD["listedOn"] == "2026-11-11"
     assert RECORD["chainOuters"] == {} and RECORD["history169"]["measuredOn"] == "2026-11-12"
     assert RECORD["history169"]["formerlyUnmeasured"]["chainOuters"]["spread"]["servedAt"] == "168.3.0"
     assert RECORD["transformParameters"] == {}

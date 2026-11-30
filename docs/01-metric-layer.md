@@ -2,7 +2,7 @@
 
 *Generated from `data/contract/metrics/` — do not hand-edit.*
 
-586 metrics across 14 families. A metric is a **named quantity the platform already
+588 metrics across 14 families. A metric is a **named quantity the platform already
 computes**; you never define the maths, you select the quantity and then choose how
 to read it. Four fields govern everything you can do with one:
 
@@ -617,7 +617,7 @@ to read it. Four fields govern everything you can do with one:
 | `WEEK_HIGH` | `weekHi` | numeric / price | timeless | value, distance, spread, levelInteraction |
 | `WEEK_LOW` | `weekLo` | numeric / price | timeless | value, distance, spread, levelInteraction |
 
-## Market Structure — `structure` (38)
+## Market Structure — `structure` (40)
 
 > Describe the swings price has made, the structure breaks between them, and the active support and resistance zones.
 
@@ -638,11 +638,13 @@ to read it. Four fields govern everything you can do with one:
 | `INTERNAL_STRUCTURE_LEVEL` | `iStructLvl` | numeric / price | candle | value, trajectory, distance, spread, efficiency, levelInteraction |
 | `INTERNAL_STRUCTURE_TREND` | `iStructTrend` | classification / bullish·bearish | candle | value |
 | `LIQUIDITY_POOL_ABOVE` | `poolAbove` | numeric / price | candle | value, trajectory, distance, spread, efficiency, levelInteraction |
+| `LIQUIDITY_POOL_ABOVE_AGE` | `poolAboveAge` | numeric / count | candle | value, trajectory, spread, efficiency |
 | `LIQUIDITY_POOL_ABOVE_INTACT` | `poolAboveOk` | boolean / true·false | candle | value |
 | `LIQUIDITY_POOL_ABOVE_RECLAIMED` | `poolAboveRecl` | boolean / true·false | candle | value |
 | `LIQUIDITY_POOL_ABOVE_RETIRED` | `poolAboveRetired` | numeric / price | candle | value, trajectory, distance, spread, efficiency, levelInteraction |
 | `LIQUIDITY_POOL_ABOVE_TOUCHES` | `poolAboveTouch` | numeric / count | candle | value, trajectory, spread, efficiency |
 | `LIQUIDITY_POOL_BELOW` | `poolBelow` | numeric / price | candle | value, trajectory, distance, spread, efficiency, levelInteraction |
+| `LIQUIDITY_POOL_BELOW_AGE` | `poolBelowAge` | numeric / count | candle | value, trajectory, spread, efficiency |
 | `LIQUIDITY_POOL_BELOW_INTACT` | `poolBelowOk` | boolean / true·false | candle | value |
 | `LIQUIDITY_POOL_BELOW_RECLAIMED` | `poolBelowRecl` | boolean / true·false | candle | value |
 | `LIQUIDITY_POOL_BELOW_RETIRED` | `poolBelowRetired` | numeric / price | candle | value, trajectory, distance, spread, efficiency, levelInteraction |

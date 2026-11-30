@@ -1,5 +1,77 @@
 [
  {
+  "metric": "CONFIDENCE",
+  "label": "Convergence confidence",
+  "code": "conf",
+  "family": "derived",
+  "nativeOutput": {
+   "kind": "classification",
+   "vocab": [
+    "high",
+    "moderate",
+    "low"
+   ]
+  },
+  "outputKind": "scalar",
+  "timeframeMode": "timeless",
+  "transforms": [
+   {
+    "id": "value",
+    "metricParametersAccepted": false,
+    "maximums": {
+     "offset": 0
+    },
+    "bounds": {
+     "offset": "lookback"
+    }
+   }
+  ],
+  "study": null,
+  "rankScope": null,
+  "gloss": "confidence in the convergence read — high when accEdgeZ is at least 1.96 and buyPres_trend is rising or falling; moderate when one of the two holds; low when neither; compared on the unrounded score; no value without accEdgeZ or buyPres_trend",
+  "subjectKinds": [
+   "evaluated-coin"
+  ],
+  "parameters": null
+ },
+ {
+  "metric": "PERP_SPOT_FLOW",
+  "label": "Perp/spot flow",
+  "code": "perpSpotFlow",
+  "family": "derived",
+  "nativeOutput": {
+   "kind": "classification",
+   "vocab": [
+    "confirmed_bull",
+    "confirmed_bear",
+    "perp_led_fragile",
+    "spot_led_accumulation",
+    "neutral"
+   ]
+  },
+  "outputKind": "scalar",
+  "timeframeMode": "timeless",
+  "transforms": [
+   {
+    "id": "value",
+    "metricParametersAccepted": false,
+    "maximums": {
+     "offset": 0
+    },
+    "bounds": {
+     "offset": "lookback"
+    }
+   }
+  ],
+  "study": "perpSpotFlow",
+  "rankScope": null,
+  "gloss": "perp-vs-spot order-flow divergence state from bounded self-normalized CVD rates (shared calculator; crypto coins the spot lane lists) — confirmed_bull when perpSpotGap < 0.1 and both rates are positive; confirmed_bear when perpSpotGap < 0.1 and both rates are negative; spot_led_accumulation when perpSpotGap is at least 0.1 and the spot rate is positive and above the perp rate; perp_led_fragile when perpSpotGap is at least 0.1 and the perp rate is positive and above the spot rate; neutral otherwise and on the bar after the UTC-day reset; compared on the unrounded gap",
+  "subjectKinds": [
+   "evaluated-coin"
+  ],
+  "parameters": null
+ },
+ {
   "metric": "PERP_SPOT_STRENGTH",
   "label": "Perp/spot strength",
   "code": "perpSpotStr",
