@@ -150,8 +150,8 @@ def test_a_main_candle_outside_the_four_is_refused_before_any_column(probes):
     refused = [p for p in probes if p["refusal"] and p["refusal"]["authoringCode"] == ANCHOR_REFUSED]
     assert [(p["probe"], p["timeframe"]) for p in refused] == [("T.1d.agg2385", "1d"), ("T.1d.agg2386", "1d")]
     for p in refused:
-        assert p["refusal"]["allowedDomain"]["values"] == list(get_args(ANCHOR_TIMEFRAMES)) == ["5m", "15m", "1h", "4h"]
-        assert p["timeframe"] not in get_args(ANCHOR_TIMEFRAMES) and p["timeframe"] not in CADENCE_FOR_ANCHOR
+        assert p["refusal"]["allowedDomain"]["values"] == ["5m", "15m", "1h", "4h"]      # the platform's set at 171.0.0
+        assert p["timeframe"] in get_args(ANCHOR_TIMEFRAMES) and p["timeframe"] not in CADENCE_FOR_ANCHOR   # v0.22.0: the stage authors 1d now (measured 2026-11-30 at 187.1.0); its cadence is not measured
 
 
 # --- (a) the top: the joint bound, unchanged at 171 -------------------------------------------------------------------
@@ -224,7 +224,7 @@ def test_the_bound_is_bars_at_every_authorable_main_candle_and_on_eth(contract, 
         ("4h", 2385, ("BTC",)): (True, 50), ("4h", 2386, ("BTC",)): (False, (2437, 2385)),
         ("15m", 2385, ("BTC",)): (True, 50), ("15m", 2386, ("BTC",)): (False, (2437, 2385)),
         ("5m", 2385, ("BTC",)): (True, 50), ("5m", 2386, ("BTC",)): (False, (2437, 2385))}
-    assert set(get_args(ANCHOR_TIMEFRAMES)) == {tf for tf, _, _ in seen}
+    assert {tf for tf, _, _ in seen} == {"5m", "15m", "1h", "4h"} < set(get_args(ANCHOR_TIMEFRAMES))   # the four authorable at 171.0.0; nine since v0.22.0
 
 
 def test_the_hold_room_of_every_rendered_column_is_the_depth_less_its_bars(contract, probes):

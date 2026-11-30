@@ -83,7 +83,7 @@ def test_corpus_is_complete():
     # 161.0.0 (2026-11-09): 534 (_moves_161.json: BB_TOUCH retired, VWMA20 + DONCHIAN_BROKEN_HI_PRIOR + DONCHIAN_BROKEN_LO_PRIOR added).
     # 168.3.0 (2026-11-11): 581 (_moves_168.json: 47 added, none retired).
     # 180.4.0 (2026-11-19): 586 (_moves_180_4.json: ATH, DAY_HIGH, DAY_LOW, WEEK_HIGH, WEEK_LOW added, none retired).
-    assert len(CONTRACT.metrics) == 586
+    assert len(CONTRACT.metrics) == 588   # 2026-11-30, contract 187.1.0: 588 (_moves_187_1.json: the two LIQUIDITY_POOL_*_AGE added, none retired)
 
 
 def test_every_privileged_pair_is_rejected():

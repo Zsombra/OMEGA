@@ -10,7 +10,7 @@ import json
 from dataclasses import replace
 from pathlib import Path
 
-from omega.activation import ACTIVATION_PROBES, PLATFORM_ACTIVATION, served
+from omega.activation import ACTIVATION_PROBES_185_6 as ACTIVATION_PROBES, PLATFORM_ACTIVATION, served
 from omega.contract import stage_schema
 from omega.generate import AXES, PRESETS, plan
 from tests.manifest_chain import surface, versions
@@ -34,8 +34,13 @@ S187 = _j("schema_20261130T063410Z.json")
 
 
 def test_the_pinned_capture_is_187_0_0():
-    doc = stage_schema()
-    assert doc == S187
+    # 2026-11-30, contract 187.1.0 (OMEGA v0.22.0): the pinned capture is the 187.1.0 one
+    # (tests/test_contract_187_1.py); its six draft tools equal this capture's, which is read here by path
+    pinned = stage_schema()
+    assert pinned["contractVersion"] == "187.1.0"
+    for tool in TOOLS:
+        assert pinned[tool] == S187[tool], tool
+    doc = S187
     assert (doc["contractVersion"], doc["buildSha"]) == ("187.0.0", "abf9936540b8cee0004b0a1f5ed3442da2bbdfad")
     assert doc["surfaceHash"] == "d6eb0c432d462aec0b0ee9628e95e33f788f835bf1d5c6e3dccb0b2dae3bc570"
     assert doc["observedAt"] == "2026-11-30T05:05:54Z" and doc["_absent"] == []
@@ -74,7 +79,7 @@ def test_the_manager_row_agrees_on_all_six_tools():
 def test_the_manifest_names_187_0_0_over_186_0_0_and_the_extraction_stays_184_3_2():
     manifest = json.loads((ROOT / "data/contract/_manifest.json").read_text(encoding="utf-8"))
     ws = manifest["writeSurface"]
-    assert versions(ws)[:3] == ["187.0.0", "186.0.0", "185.6.0"]
+    assert versions(ws)[:4] == ["187.1.0", "187.0.0", "186.0.0", "185.6.0"]; ws = surface("187.0.0", manifest)   # one level down since 187.1.0
     assert (ws["servedContractVersion"], ws["buildSha"], ws["notedAt"]) == (
         "187.0.0", "abf9936540b8cee0004b0a1f5ed3442da2bbdfad", "2026-11-30")
     assert ws["schema"] == "data/contract/stage_strategy_draft/schema_20261130T063410Z.json"
@@ -83,8 +88,10 @@ def test_the_manifest_names_187_0_0_over_186_0_0_and_the_extraction_stays_184_3_
     below = ws["supersedes"]
     assert below is surface("186.0.0", manifest) and below["buildSha"].startswith("05dfa0aa")
     assert below["schema"] == "data/contract/stage_strategy_draft/schema_20261130T035112Z.json"
-    assert manifest["servedContractVersion"] == "184.3.2"                         # no metric re-extraction
-    assert 'version = "0.21.0"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    # no metric re-extraction in that pass: the extraction stayed 184.3.2 until the 187.1.0 one (2026-11-30)
+    from tests.manifest_chain import versions as _versions
+    assert _versions(manifest)[:2] == ["187.1.0", "184.3.2"]
+    assert 'version = "0.22.0"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
 
 
 def test_the_activation_note_says_every_deployment_kind_follows_the_policy():

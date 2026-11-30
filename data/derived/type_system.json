@@ -235,8 +235,10 @@
         "EQL_LEVEL",
         "LIQUIDITY_POOL_ABOVE",
         "LIQUIDITY_POOL_ABOVE_TOUCHES",
+        "LIQUIDITY_POOL_ABOVE_AGE",
         "LIQUIDITY_POOL_BELOW",
         "LIQUIDITY_POOL_BELOW_TOUCHES",
+        "LIQUIDITY_POOL_BELOW_AGE",
         "LIQUIDITY_POOL_ABOVE_RETIRED",
         "LIQUIDITY_POOL_BELOW_RETIRED",
         "HMA20",
@@ -556,7 +558,7 @@
         "MKT_UNIVERSE"
       ],
       "vocabularies": {},
-      "metricCount": 532
+      "metricCount": 534
     },
     "classification": {
       "conditionOperators": [

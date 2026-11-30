@@ -90,7 +90,7 @@ def test_the_other_authoring_tools_are_captured_from_this_contract_on():
     side = json.loads((ROOT / block["schema"]).read_text(encoding="utf-8"))
     assert (side["contractVersion"], side["buildSha"]) == ("182.3.2", RECORD["buildSha"])
     assert side["beside"] == Path(ws["schema"]).name and side["_absent"] == []
-    assert set(side["tools"]) == set(cws.AUTHORING_TOOLS)
+    assert set(side["tools"]) == set(cws.AUTHORING_TOOLS[:10])    # the ten of 182.3.2 .. 187.0.0; two more since 187.1.0
     for tool in side["tools"].values():
         assert tool["description"] and tool["inputSchema"]["type"] == "object"
     # the three statements 182.3.x added to the trade level preview's description, each measured below
@@ -171,7 +171,7 @@ def test_the_default_run_writes_the_capture_and_its_sidecar(monkeypatch, tmp_pat
         "description": "d-discard_strategy_draft", "inputSchema": {"type": "object"}, "outputSchema": {},
         "annotations": {"readOnlyHint": True}}
     out = capsys.readouterr().out
-    assert schema.name in out and side.name in out and "10 of 10 authoring tools" in out
+    assert schema.name in out and side.name in out and f"{len(cws.AUTHORING_TOOLS)} of {len(cws.AUTHORING_TOOLS)} authoring tools" in out
 
 
 def test_the_authoring_only_run_writes_the_sidecar_alone_beside_a_capture(monkeypatch, tmp_path, capsys):
@@ -324,12 +324,12 @@ def test_a_chain_after_a_reference_price_spread_is_refused_for_its_own_reason():
 def test_no_enumerated_shape_is_one_the_platform_refused():
     from omega.space import enumerate_shapes
     shapes = enumerate_shapes(expand_operands=True)
-    assert len(shapes) == MANIFEST["counts"]["operandExpandedShapes"] == 515965
+    assert len(shapes) == MANIFEST["counts"]["operandExpandedShapes"] == 516153   # 515965 until 2026-11-30 (187.1.0: twelve count-unit records gained the two pool ages as operands)
     held = {(s.metric, s.transform, s.chained, s.operand) for s in shapes if s.operand in REFERENCE_PRICES}
     assert ("CLOSE", "ema", "spread", "LAST") in held and ("CLOSE", "spread", None, "LAST") in held
     assert ("LAST", "spread", None, "CLOSE") in held
     assert all(metric in REFERENCE_PRICES for metric, *_ in held)
-    assert len(enumerate_shapes()) == MANIFEST["counts"]["structuralShapes"] == 27424
+    assert len(enumerate_shapes()) == MANIFEST["counts"]["structuralShapes"] == 27436   # 27424 until 2026-11-30 (187.1.0)
 
 
 # --- v182: a Developing read states when it was read ------------------------------------------------------------------
@@ -374,7 +374,7 @@ def test_the_rungs_at_the_nine_main_candles_are_recorded_and_omega_keeps_its_fou
     assert refs["lower"] == {a: v["lower"] for a, v in anchors.items()}       # the lower rung is served; measured equal
     assert set(refs["regime"].values()) == {None}                              # the regime rung is not: measured only
     assert shared["timeframes"] == list(anchors)
-    assert set(get_args(ANCHOR_TIMEFRAMES)) == set(REGIME_TF_FOR_ANCHOR) == {"5m", "15m", "1h", "4h"} < set(anchors)
+    assert set(get_args(ANCHOR_TIMEFRAMES)) == set(REGIME_TF_FOR_ANCHOR) == set(anchors)   # v0.22.0 (2026-11-30): all nine; the four until then
     assert REGIME_TF_FOR_ANCHOR == {a: anchors[a]["regime"] for a in REGIME_TF_FOR_ANCHOR}
     assert set(P["TF"]["refused"]) == {"1m", "3m", "3d", "1w"}
     assert {r["authoringCode"] for r in P["TF"]["refused"].values()} == {"REPORT_TIMEFRAME_NOT_AUTHORABLE"}

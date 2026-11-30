@@ -205,7 +205,7 @@ def main(argv: list[str] | None = None) -> int:
     w.add_argument("--out", help="directory to write the payload into")
     w.add_argument("--title", default="omega column")
     w.add_argument("--anchor", default="1h",
-                   choices=["5m", "15m", "1h", "4h"])
+                   choices=["5m", "15m", "30m", "1h", "2h", "4h", "8h", "12h", "1d"])
     w.set_defaults(fn=_cmd_author)
 
     f = sub.add_parser("families", help="browse the indicator census")

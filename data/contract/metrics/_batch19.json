@@ -1,5 +1,77 @@
 [
  {
+  "metric": "REGIME_TREND_SOURCE",
+  "label": "Regime · trend source",
+  "code": "regSrc",
+  "family": "regime",
+  "nativeOutput": {
+   "kind": "classification",
+   "vocab": [
+    "di spread",
+    "ema fallback"
+   ]
+  },
+  "outputKind": "scalar",
+  "timeframeMode": "timeless",
+  "transforms": [
+   {
+    "id": "value",
+    "metricParametersAccepted": false,
+    "maximums": {
+     "offset": 0
+    },
+    "bounds": {
+     "offset": "lookback"
+    }
+   }
+  ],
+  "study": "regimeTrendEvidence",
+  "rankScope": null,
+  "gloss": "which evidence class voted the trend direction — a decisive DI spread, or the EMA(21)/EMA(55) alignment fallback that fires precisely when the DI spread is indecisive",
+  "subjectKinds": [
+   "evaluated-coin",
+   "benchmark"
+  ],
+  "parameters": null
+ },
+ {
+  "metric": "REGIME_DI_SPREAD",
+  "label": "Regime · DI spread",
+  "code": "regDI",
+  "family": "regime",
+  "nativeOutput": {
+   "kind": "numeric",
+   "unit": "points",
+   "precision": 2,
+   "range": {
+    "min": -100,
+    "max": 100
+   }
+  },
+  "outputKind": "scalar",
+  "timeframeMode": "timeless",
+  "transforms": [
+   {
+    "id": "value",
+    "metricParametersAccepted": false,
+    "maximums": {
+     "offset": 0
+    },
+    "bounds": {
+     "offset": "lookback"
+    }
+   }
+  ],
+  "study": "regimeTrendEvidence",
+  "rankScope": null,
+  "gloss": "DI+ − DI− in points on the regime timeframe — the value of the DIplus14_DIminus14_spread column read at the regime rung, not at a lower anchor — gated against the directional threshold (5)",
+  "subjectKinds": [
+   "evaluated-coin",
+   "benchmark"
+  ],
+  "parameters": null
+ },
+ {
   "metric": "REGIME_VOL_ATR_RATIO",
   "label": "Regime · ATR ratio",
   "code": "regAtrR",
@@ -143,7 +215,9 @@
    "SWING_FRACTAL_HIGH_BARS_AGO",
    "SWING_FRACTAL_LOW_BARS_AGO",
    "LIQUIDITY_POOL_ABOVE_TOUCHES",
+   "LIQUIDITY_POOL_ABOVE_AGE",
    "LIQUIDITY_POOL_BELOW_TOUCHES",
+   "LIQUIDITY_POOL_BELOW_AGE",
    "TRADES",
    "BUY_TRADES",
    "SELL_TRADES",
@@ -156,7 +230,9 @@
    "SWING_FRACTAL_HIGH_BARS_AGO",
    "SWING_FRACTAL_LOW_BARS_AGO",
    "LIQUIDITY_POOL_ABOVE_TOUCHES",
+   "LIQUIDITY_POOL_ABOVE_AGE",
    "LIQUIDITY_POOL_BELOW_TOUCHES",
+   "LIQUIDITY_POOL_BELOW_AGE",
    "TRADES",
    "BUY_TRADES",
    "SELL_TRADES",
@@ -224,7 +300,9 @@
    "SWING_FRACTAL_HIGH_BARS_AGO",
    "SWING_FRACTAL_LOW_BARS_AGO",
    "LIQUIDITY_POOL_ABOVE_TOUCHES",
+   "LIQUIDITY_POOL_ABOVE_AGE",
    "LIQUIDITY_POOL_BELOW_TOUCHES",
+   "LIQUIDITY_POOL_BELOW_AGE",
    "TRADES",
    "BUY_TRADES",
    "SELL_TRADES",
@@ -237,7 +315,9 @@
    "SWING_FRACTAL_HIGH_BARS_AGO",
    "SWING_FRACTAL_LOW_BARS_AGO",
    "LIQUIDITY_POOL_ABOVE_TOUCHES",
+   "LIQUIDITY_POOL_ABOVE_AGE",
    "LIQUIDITY_POOL_BELOW_TOUCHES",
+   "LIQUIDITY_POOL_BELOW_AGE",
    "TRADES",
    "BUY_TRADES",
    "SELL_TRADES",
@@ -1301,78 +1381,6 @@
   "study": null,
   "rankScope": null,
   "gloss": "whether captain concentration is confirmed by flow — false when captExcessZ is below 1.96; true when upLeanZ is at least 1.96 with buyPres_trend rising, or upLeanZ is at most −1.96 with buyPres_trend falling; false otherwise; compared on the unrounded scores; no value without captExcessZ or buyPres_trend",
-  "subjectKinds": [
-   "evaluated-coin"
-  ],
-  "parameters": null
- },
- {
-  "metric": "CONFIDENCE",
-  "label": "Convergence confidence",
-  "code": "conf",
-  "family": "derived",
-  "nativeOutput": {
-   "kind": "classification",
-   "vocab": [
-    "high",
-    "moderate",
-    "low"
-   ]
-  },
-  "outputKind": "scalar",
-  "timeframeMode": "timeless",
-  "transforms": [
-   {
-    "id": "value",
-    "metricParametersAccepted": false,
-    "maximums": {
-     "offset": 0
-    },
-    "bounds": {
-     "offset": "lookback"
-    }
-   }
-  ],
-  "study": null,
-  "rankScope": null,
-  "gloss": "confidence in the convergence read — high when accEdgeZ is at least 1.96 and buyPres_trend is rising or falling; moderate when one of the two holds; low when neither; compared on the unrounded score; no value without accEdgeZ or buyPres_trend",
-  "subjectKinds": [
-   "evaluated-coin"
-  ],
-  "parameters": null
- },
- {
-  "metric": "PERP_SPOT_FLOW",
-  "label": "Perp/spot flow",
-  "code": "perpSpotFlow",
-  "family": "derived",
-  "nativeOutput": {
-   "kind": "classification",
-   "vocab": [
-    "confirmed_bull",
-    "confirmed_bear",
-    "perp_led_fragile",
-    "spot_led_accumulation",
-    "neutral"
-   ]
-  },
-  "outputKind": "scalar",
-  "timeframeMode": "timeless",
-  "transforms": [
-   {
-    "id": "value",
-    "metricParametersAccepted": false,
-    "maximums": {
-     "offset": 0
-    },
-    "bounds": {
-     "offset": "lookback"
-    }
-   }
-  ],
-  "study": "perpSpotFlow",
-  "rankScope": null,
-  "gloss": "perp-vs-spot order-flow divergence state from bounded self-normalized CVD rates (shared calculator; crypto coins the spot lane lists) — confirmed_bull when perpSpotGap < 0.1 and both rates are positive; confirmed_bear when perpSpotGap < 0.1 and both rates are negative; spot_led_accumulation when perpSpotGap is at least 0.1 and the spot rate is positive and above the perp rate; perp_led_fragile when perpSpotGap is at least 0.1 and the perp rate is positive and above the spot rate; neutral otherwise and on the bar after the UTC-day reset; compared on the unrounded gap",
   "subjectKinds": [
    "evaluated-coin"
   ],

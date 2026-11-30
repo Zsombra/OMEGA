@@ -156,6 +156,15 @@ def test_omega_agrees_with_every_answer_of_the_161_probe():
     refused_seen, warned, moved_v181 = set(), {}, []
     for p in probes:
         expect = REFUSED_161.get(p["probe"])
+        if expect == "TYPE" and p["probe"] == "U.crowd.1d":
+            # refused at 161.0.0 because 1d was not an authorable main candle then; the stage authors 1d since (the
+            # nine of 180.4.0, measured again 2026-11-30 at 187.1.0) and omega's Report takes it since v0.22.0
+            assert not p["accepted"] and p["timeframe"] == "1d"
+            Report(anchor="1d", sections=[CustomSection(
+                title="t", benchmarkTicker=s.get("benchmarkTicker"), marketScope=s.get("marketScope"),
+                columns=s["columns"]) for s in p["sections"]])
+            refused_seen.add(p["probe"])
+            continue
         if expect == "TYPE":
             assert not p["accepted"]
             with pytest.raises(ValidationError):
@@ -217,7 +226,7 @@ def test_the_manifest_records_the_161_extraction():
     # did not move), 168.3.0 its `supersedes`, the 161.0.0 block below that; tests/test_v169.py pins the top block
     # (171.0.0 on top later that morning: by version from here on, tests/manifest_chain.py)
     from tests.manifest_chain import extraction
-    assert current["servedContractVersion"] == "184.3.2"      # since 2026-11-22 (182.3.2 since 2026-11-20, 180.4.0 since
+    assert current["servedContractVersion"] == "187.1.0"      # since 2026-11-30 (184.3.2 since 2026-11-22; (182.3.2 since 2026-11-20, 180.4.0 since
     # 2026-11-19, 171.0.0 before)
     current = extraction("168.3.0", current)
     assert current["extractedOn"] == "2026-11-11"
@@ -241,7 +250,9 @@ def test_the_manifest_records_the_161_extraction():
     moves = json.loads((CONTRACT_DIR / "metrics" / "_moves_168.json").read_text(encoding="utf-8"))
     # 2026-11-19, contract 180.4.0: the live corpus also holds the five keys of _moves_180_4.json
     moves_180 = json.loads((CONTRACT_DIR / "metrics" / "_moves_180_4.json").read_text(encoding="utf-8"))
-    assert set(c.metrics) - {r["metric"] for r in archived} == set(moves["added"]) | set(moves_180["added"])
+    # 2026-11-30, contract 187.1.0: and the two pool ages of _moves_187_1.json
+    assert set(c.metrics) - {r["metric"] for r in archived} == (
+        set(moves["added"]) | set(moves_180["added"]) | {"LIQUIDITY_POOL_ABOVE_AGE", "LIQUIDITY_POOL_BELOW_AGE"})
     assert len(moves["added"]) == 47
     assert {r["metric"] for r in archived} <= set(c.metrics) and moves["retired"] == []
     n = current["counts"]
@@ -252,5 +263,5 @@ def test_the_manifest_records_the_161_extraction():
     # the 168.3.0 block's structuralShapes stays as recorded: the space has held the chained spread's 660 shapes since
     # 2026-11-12 (OMEGA v0.13.1), when nothing was unmeasured any more
     assert n["structuralShapes"] == 26584
-    assert sum(1 for _ in space.enumerate_shapes(expand_operands=False, contract=c)) == 27424     # at 180.4.0, 182.3.2 and 184.3.2
+    assert sum(1 for _ in space.enumerate_shapes(expand_operands=False, contract=c)) == 27436     # 27424 at 180.4.0, 182.3.2 and 184.3.2; 27436 at 187.1.0
     assert c.unmeasured_chain_outers == {}

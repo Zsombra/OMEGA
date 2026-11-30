@@ -1,11 +1,11 @@
 {
  "_what": "The condition vocabulary the saved write schema admits, derived by omega.condition_vocabulary.derive; every entry carries its JSON Pointer (RFC 6901) into the source document. Regenerate with `python scripts/derive_condition_vocabulary.py`; tests/test_condition_vocabulary_108.py re-derives it and fails on any difference. Only what the schema states is here: a rule that lives in a description (README changelog, vendor skill) is not, and neither is which header admits which operator - that is served per header, per strategy (servedPerHeader).",
  "source": {
-  "schema": "data/contract/stage_strategy_draft/schema_20261130T063410Z.json",
-  "sha256": "0c669c32f4940b78b88316a6cf5c8ab56d46bb505507946a927072b375a1fa96",
-  "contractVersion": "187.0.0",
-  "buildSha": "abf9936540b8cee0004b0a1f5ed3442da2bbdfad",
-  "observedAt": "2026-11-30T05:05:54Z"
+  "schema": "data/contract/stage_strategy_draft/schema_20261130T145603Z.json",
+  "sha256": "65d228182267f92d3e848c8ab7bed770632ccdcfcdb2bb4fb98fb15528b59131",
+  "contractVersion": "187.1.0",
+  "buildSha": "c265c2b1a179a35a2060c762c12ab505fcd863c2",
+  "observedAt": null
  },
  "clauseOperators": [
   "lt",

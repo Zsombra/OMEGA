@@ -82,6 +82,11 @@ the last closed observation until it closes.
 carrying **106** distinct (metric, transform) pairs between them. That makes "unexplored"
 measurable against what actually ships, rather than against eight cookbook recipes:
 
+> *2026-11-30, contract 187.1.0: the file now holds **26** — the 22 platform templates with their columns (122
+> distinct (metric, transform) pairs) and the summaries of 4 custom ones; the fourth, `liquidity-pools`, was read
+> that day (`scripts/refresh_section_templates.py`). The figures in this section are the extraction's they were
+> written from and were not recomputed.*
+
 | | shapes |
 |---|---:|
 | the platform's templates use | 139 |

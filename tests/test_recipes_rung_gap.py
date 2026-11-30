@@ -443,14 +443,16 @@ def test_the_regime_rung_counts_as_a_distinct_timeframe():
     cols = [Column.model_validate(c) for c in variants["request"]["sections"][0]["columns"]]
     report = Report(anchor=variants["request"]["timeframe"], sections=[
         CustomSection(title="omega tf variants", benchmarkTicker=None, columns=cols)])
-    assert cost_report(report).distinct_timeframes == ["15m", "1h", "regime"]
+    # 2026-11-30 (OMEGA v0.22.0): the lower rung of a 1h strategy is 30m - the served timeframeRefs block
+    # (composition_rules.timeframeResolution said 15m, from 2026-08; the render of that day is of 15m). Three either way.
+    assert cost_report(report).distinct_timeframes == ["1h", "30m", "regime"]
     # the 2026-08-24 render held BB_TOUCH x value, which contract 161.0.0 removed: the one finding, by design
     found = validate_report(report)
     assert [(f.code, f.path) for f in found.errors] == [("METRIC_RETIRED", "report.sections[0].columns[8].metric")]
     # the three rung-widened presets spent three of the eight (v0.3.2); the other two spent one
     spent = {name: _1010(name).cost().distinct_timeframes for name in PRESETS}
-    assert spent == {"mean-reversion": ["15m", "1h", "regime"], "trend-continuation": ["15m", "1h", "regime"],
-                     "structure-reversal": ["15m", "1h", "regime"],
+    assert spent == {"mean-reversion": ["1h", "30m", "regime"], "trend-continuation": ["1h", "30m", "regime"],   # the lower rung of 1h is 30m as served (v0.22.0); 15m until then
+                     "structure-reversal": ["1h", "30m", "regime"],
                      "squeeze-breakout": ["1h"], "flow-divergence": ["1h"]}
     # at 108 the rung columns are gone: every preset reads its anchor alone
     assert {name: plan(PRESETS[name]).cost().distinct_timeframes for name in PRESETS} == {

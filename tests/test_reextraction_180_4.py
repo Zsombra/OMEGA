@@ -53,7 +53,7 @@ def test_the_five_metric_keys_added_since_171_are_extracted():
     from tests.manifest_chain import surface
     roster = set(json.loads((ROOT / surface("184.3.2")["schema"]).read_text(encoding="utf-8"))
                  ["get_strategy"]["outputSchema"]["$defs"]["metricKey"]["enum"])
-    assert {"ATH", "DAY_HIGH", "DAY_LOW", "WEEK_HIGH", "WEEK_LOW"} <= roster == set(c.metrics)
+    assert {"ATH", "DAY_HIGH", "DAY_LOW", "WEEK_HIGH", "WEEK_LOW"} <= roster == set(c.metrics) - {"LIQUIDITY_POOL_ABOVE_AGE", "LIQUIDITY_POOL_BELOW_AGE"}   # the two measured 2026-11-30 at 187.1.0
     for metric, code in {"DAY_HIGH": "dayHi", "DAY_LOW": "dayLo", "WEEK_HIGH": "weekHi", "WEEK_LOW": "weekLo"}.items():
         assert c.metrics[metric].code == code
         [out] = outputs_for(_col(metric, tid="value"))
@@ -327,7 +327,7 @@ def test_the_regime_rung_is_the_measured_one():
                 "15m": RECORD["previews"]["R2"]["answer"]["RSI14_htf"],
                 "5m": RECORD["previews"]["R3"]["answer"]["RSI14_htf"],
                 "4h": P1["RSI14_htf"]["timeframe"]}
-    assert REGIME_TF_FOR_ANCHOR == measured == {"5m": "15m", "15m": "1h", "1h": "4h", "4h": "12h"}
+    assert {a: REGIME_TF_FOR_ANCHOR[a] for a in measured} == measured == {"5m": "15m", "15m": "1h", "1h": "4h", "4h": "12h"}   # v0.22.0: the map holds all nine anchors
 
 
 # --- the stage-and-discard proof ------------------------------------------------------------------------------------
@@ -353,4 +353,4 @@ def test_the_served_anchor_set_is_recorded_and_omega_keeps_its_measured_four():
     from omega.types import ANCHOR_TIMEFRAMES
     served = RECORD["proof"]["stages"][2]["answer"]["errors"][0]["allowedDomain"]["values"]
     assert served == ["5m", "15m", "30m", "1h", "2h", "4h", "8h", "12h", "1d"]
-    assert set(get_args(ANCHOR_TIMEFRAMES)) == {"5m", "15m", "1h", "4h"} < set(served)
+    assert set(get_args(ANCHOR_TIMEFRAMES)) == set(served)   # v0.22.0 (2026-11-30): omega takes the nine; it kept its measured four until then

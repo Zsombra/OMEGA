@@ -22,6 +22,8 @@ contract, the section templates, the strategy list, the saved sections), with th
 liveListSha256. The captures through 180.4.0 held the six draft tools only, so the 180.4.0 -> 182.3.2 pass had nothing
 of OMEGA's to diff these against (preview_strategy_trade_levels' description moved at 182.3.x and was read from
 battlegrid-manager's audit event). A tool of AUTHORING_TOOLS the list lacks is named in `_absent`, not fatal.
+Since 2026-11-30 (contract 187.1.0) the sidecar also holds preview_strategy_close_coverage and
+get_strategy_market_hours (twelve tools): the sentences omega/activation.py's schedule coverage rule quotes.
 
     python -m scripts.capture_write_surface --authoring-only <schema_....json>
 writes the sidecar alone, beside a capture already taken: the list must be of that capture's contract and build and
@@ -48,7 +50,9 @@ PARTS = ("description", "inputSchema", "outputSchema")
 AUTHORING_TOOLS = ("preview_strategy_trade_levels", "discard_strategy_draft", "get_metric_construction_hints",
                    "list_strategy_vocabulary", "list_strategy_categories", "get_strategy_column_contract",
                    "get_strategy_section_template", "list_strategies", "save_report_section",
-                   "remove_saved_report_section")
+                   "remove_saved_report_section",
+                   # 2026-11-30 (OMEGA v0.22.0, contract 187.1.0): the two read tools a schedule gate is authored with
+                   "preview_strategy_close_coverage", "get_strategy_market_hours")
 VERSION_URL = os.environ.get("EXTRACTION_VERSION_URL") or "https://mcp.battlegrid.trade/mcp/version"
 AUTH_MARKERS = ("/authorize", "If the browser did not open", "OAuth", "Unauthorized", "401")
 

@@ -70,7 +70,7 @@ def test_the_anchor_literal_is_exactly_the_measured_authorable_set():
     not assumed: the platform's authorable set has exactly these four members."""
     from typing import get_args
     from omega.types import ANCHOR_TIMEFRAMES
-    assert set(get_args(ANCHOR_TIMEFRAMES)) == set(SWEEP["authorableAnchorSet"]["measured"])
+    assert set(SWEEP["authorableAnchorSet"]["measured"]) == {"5m", "15m", "1h", "4h"} < set(get_args(ANCHOR_TIMEFRAMES))   # 2026-11-30 (v0.22.0): the stage authors nine, measured at 187.1.0 (tests/test_contract_187_1.py); the sweep's four are the 2026-08-28 set
 
 
 def test_the_maps_carry_only_measured_values():
@@ -78,7 +78,7 @@ def test_the_maps_carry_only_measured_values():
     from omega.generate import CADENCE_FOR_ANCHOR, REGIME_TF_FOR_ANCHOR
     from omega.types import ANCHOR_TIMEFRAMES
     anchors = set(get_args(ANCHOR_TIMEFRAMES))
-    assert set(CADENCE_FOR_ANCHOR) == set(REGIME_TF_FOR_ANCHOR) == anchors
+    assert set(CADENCE_FOR_ANCHOR) == {"5m", "15m", "1h", "4h"} < set(REGIME_TF_FOR_ANCHOR) == anchors   # v0.22.0: a cadence where it was measured, a regime rung for all nine
     for a in ("5m", "15m"):
         assert CADENCE_FOR_ANCHOR[a] == SWEEP["extract"][a]["cadence"]
         assert REGIME_TF_FOR_ANCHOR[a] == SWEEP["extract"][a]["regimeTimeframe"]

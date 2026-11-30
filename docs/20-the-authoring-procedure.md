@@ -1,5 +1,14 @@
 # 20 · The authoring procedure
 
+> **Read this first (2026-11-30, OMEGA v0.22.0, contract 187.1.0).** Sections 1 - 4 and 6 - 7 are current.
+> **Section 5's three live steps are HISTORY**: they are authorization templates for `compile_strategy_plan` and
+> `apply_strategy_plan`, which the platform removed at contract 85.0.0 with no alias. A session that follows them is
+> refused. A strategy is created and changed only through its draft: `stage_strategy_draft` (nine axes, each written
+> whole) -> `get_strategy_draft` (the diff and the diagnostics) -> `commit_strategy_draft`, on the player's word.
+> battlegrid-manager drives that lifecycle from a pinned OMEGA release; OMEGA itself plans, checks and prints the
+> stage request and never calls the platform. `minAggregateScore`, `signalRules` and `coinSelection` on a body, named
+> in section 5, went at contracts 108 and 85.
+
 How a conversation becomes a strategy. This document is the assistant: there is no
 program to run — a Claude session in this repo, following this procedure, IS the
 strategy-creation assistant. Everything it relies on was built and measured before it
@@ -36,11 +45,15 @@ Ask, in whatever order the conversation offers them, until these five are answer
    selects the clause read for every module, and four modules (`BOLLINGER`, `MFI`,
    `RSI`, `STOCHASTIC`) invert their reading under FADE (`fade_up`/`fade_down` in
    `MODULE_CLAUSES`).
-3. **How fast?** One of the four measured anchors — `5m`, `15m` (SCALPER), `1h`
-   (INTRADAY), `4h` (SWING). These four are the platform's COMPLETE authorable set
-   (`REPORT_TIMEFRAME_NOT_AUTHORABLE` named all four, 2026-08-28); the schema's
-   13-value enum overstates. Cadence and regime timeframe are server-derived from the
-   anchor — the vocabulary shows the measured pair for each.
+3. **How fast?** One of the nine main candles the platform authors — `5m`, `15m`,
+   `30m`, `1h`, `2h`, `4h`, `8h`, `12h`, `1d` (measured 2026-11-30 at 187.1.0: the
+   stage refuses `1m`, `3m`, `3d` and `1w` with `REPORT_TIMEFRAME_NOT_AUTHORABLE`,
+   so the schema's 13-value enum overstates). Until v0.22.0 this said four, the
+   2026-08-28 measurement. OMEGA's own column model was measured on `5m`, `15m`
+   (SCALPER), `1h` (INTRADAY) and `4h` (SWING): a thesis on one of the other five
+   plans and draws the warning `THESIS_ANCHOR_MODEL_UNMEASURED`. Cadence and regime
+   timeframe are server-derived from the anchor — the vocabulary shows the regime
+   rung for all nine and the cadence where it was measured.
 4. **Which coins?** Explicit list (≤50 per the schema) or ranked category — where the
    measured ceiling is **limit 4** (BG-14 byte-cap bracket, 2026-08-28; wider reports
    refuse earlier). Realistic breadth needs explicit lists.
@@ -107,6 +120,12 @@ Zero live calls anywhere in this loop (D4).
 
 ## 5 · Live steps, each per-authorized
 
+> **HISTORY (marked 2026-11-30).** The three procedures below - compile dry-run, create + verify + auto-archive,
+> revise - call `compile_strategy_plan` and `apply_strategy_plan`. Neither is served (removed at contract 85.0.0).
+> They are kept as the record of how the first strategies were written and of what was measured then; do not follow
+> them. The rule above them stands unchanged for the draft lifecycle: every stage, commit, discard, archive or
+> restore needs its own explicit authorization naming the operation and the instance.
+
 Nothing below happens by default, on inference, or under a general "go ahead". Each
 step needs its own explicit user authorization naming the operation and the instance,
 in the session where it runs. The proven procedures are referenced, not restated —
@@ -163,8 +182,11 @@ with its change, disposition, and the audit records that prove each step.
 
 ## 7 · What the assistant never does
 
-- **Never binds** a strategy to an agent (`rebind_intelligence_agent`).
-- **Never deploys** (`upsert_radar_deployment`, arena/market-grid entries).
+- **Never binds** a strategy to an agent (the `STRATEGY_BINDING` axis of an agent's draft: `stage_agent_draft`,
+  `commit_agent_draft`; `rebind_intelligence_agent`, named here until 2026-11-30, is no longer served).
+- **Never deploys** (a Radar deployment's draft - `stage_radar_deployment_draft`, `commit_radar_deployment_draft` -
+  or `deploy_agent_to_radar`; arena/market-grid entries. `upsert_radar_deployment`, named here until 2026-11-30,
+  was retired at contract 69.0.0).
 - **Never predicts performance.** No outcome data supports such a claim, and the
   builder contract (P1) forbids making it anyway.
 

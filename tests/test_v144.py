@@ -60,7 +60,7 @@ def test_the_roster_moved_as_recorded(contract):
     # WEEK_LOW in, none out)
     moves_180 = json.loads((CONTRACT_DIR / "metrics" / "_moves_180_4.json").read_text(encoding="utf-8"))
     assert (len(moves_180["added"]), moves_180["retired"]) == (5, [])
-    assert len(contract.metrics) == 534 + len(moves_168["added"]) + len(moves_180["added"]) == 586
+    assert len(contract.metrics) == 534 + len(moves_168["added"]) + len(moves_180["added"]) + 2 == 588   # + the two pool ages of _moves_187_1.json (2026-11-30, 187.1.0)
     assert MOVES["contractVersion"] == "144.0.0" and len(MOVES["added"]) == 78
     assert set(MOVES["added"]) <= set(contract.metrics)
     assert set(MOVES["retired"]) == {"STOCH_RSI14", "BB_WIDTH"}

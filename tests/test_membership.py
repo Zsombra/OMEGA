@@ -113,7 +113,7 @@ def test_mapped_plus_dead_covers_the_whole_corpus():
                      # module exists for them to feed, so the map (84 mapped + 72 dead, the 156 probed) names none of them
                      | set(json.loads((CONTRACT_DIR / "metrics" / "_moves_168.json").read_text(encoding="utf-8"))["added"])
                      # 2026-11-19, contract 180.4.0: ATH and the four day / week levels (_moves_180_4.json)
-                     | set(json.loads((CONTRACT_DIR / "metrics" / "_moves_180_4.json").read_text(encoding="utf-8"))["added"]))
+                     | set(json.loads((CONTRACT_DIR / "metrics" / "_moves_180_4.json").read_text(encoding="utf-8"))["added"]) | set(json.loads((CONTRACT_DIR / "metrics" / "_moves_187_1.json").read_text(encoding="utf-8"))["added"]))   # 2026-11-30, 187.1.0: the two pool ages
     measured_then = (mapped | dead) - set(CONTRACT.retired_metrics)
     assert measured_then == set(CONTRACT.metrics) - never_probed, (
         f"unaccounted metrics: {sorted(set(CONTRACT.metrics) - never_probed - measured_then)}")

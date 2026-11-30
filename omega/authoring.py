@@ -8,8 +8,11 @@ from .execution import (CATALOG_BOUND_ENFORCED, CATALOG_BOUNDS,
                         PLATFORM_EXECUTION_DEFAULTS, SCHEMA_BOUNDS,
                         validate_execution)
 from .conditions import NO_ENTRY_CONDITION, entry_gates
-from .generate import (CADENCE_FOR_ANCHOR, EXIT_ROLES, MODULE_CLAUSES, MODULE_RECIPES,
-                       RANKED_LIMIT_MEASURED_MAX, REGIME_TF_FOR_ANCHOR, Thesis, _build_conditions)
+from .generate import (AUTHORABLE_ANCHORS, CADENCE_FOR_ANCHOR, EXIT_ROLES, MODELLED_ANCHORS, MODULE_CLAUSES,
+                       MODULE_RECIPES, RANKED_LIMIT_MEASURED_MAX, REFUSED_ANCHORS, REGIME_TF_FOR_ANCHOR, Thesis,
+                       _build_conditions)
+from .preflight import (STAGE_AXES_MAX_BYTES, STAGE_AXES_SENTENCE, STAGE_LIMIT_PROBES, axes_bytes,
+                        identity_limit_problems)
 from .validate import Finding
 
 # The one hand-written table: what each module's columns measure, in plain language.
@@ -59,9 +62,12 @@ def vocabulary() -> dict:
         }
     return {
         "modules": modules,
-        "anchors": {a: {"cadence": CADENCE_FOR_ANCHOR[a],
-                        "regimeTimeframe": REGIME_TF_FOR_ANCHOR[a]}
-                    for a in CADENCE_FOR_ANCHOR},
+        # v0.22.0: the nine main candles the stage authors (measured 2026-11-30); `cadence` is None where it was
+        # never measured, `modelled` says whether omega's column model was measured on that anchor
+        "anchors": {a: {"cadence": CADENCE_FOR_ANCHOR.get(a),
+                        "regimeTimeframe": REGIME_TF_FOR_ANCHOR[a],
+                        "modelled": a in MODELLED_ANCHORS}
+                    for a in AUTHORABLE_ANCHORS},
         "universe": {
             "explicitMaxTickers": 50,
             "rankedMaxLimit": RANKED_LIMIT_MEASURED_MAX,
@@ -104,11 +110,26 @@ def validate_thesis(thesis: Thesis) -> list[Finding]:
     if thesis.stance not in ("ALIGN", "FADE"):
         out.append(Finding("error", "THESIS_BAD_STANCE", "stance",
                            f"stance must be ALIGN or FADE, got {thesis.stance!r}"))
-    if thesis.anchor not in CADENCE_FOR_ANCHOR:
+    if thesis.anchor not in AUTHORABLE_ANCHORS:
+        refused = (f"the stage refuses it: \"Timeframe '{thesis.anchor}' is not authorable as a main candle.\""
+                   if thesis.anchor in REFUSED_ANCHORS else "it is not a timeframe the stage schema lists")
         out.append(Finding("error", "THESIS_UNMEASURED_ANCHOR", "anchor",
-                           f"{thesis.anchor!r} is not authorable - the platform's "
-                           f"complete anchor set is {sorted(CADENCE_FOR_ANCHOR)} "
-                           f"(REPORT_TIMEFRAME_NOT_AUTHORABLE, measured 2026-08-28)"))
+                           f"{thesis.anchor!r} is not authorable - {refused}; the main candles the platform authors "
+                           f"are {list(AUTHORABLE_ANCHORS)} (REPORT_TIMEFRAME_NOT_AUTHORABLE, measured 2026-11-30 at "
+                           f"187.1.0, {STAGE_LIMIT_PROBES} anchors)"))
+    elif thesis.anchor not in MODELLED_ANCHORS:
+        out.append(Finding("warning", "THESIS_ANCHOR_MODEL_UNMEASURED", "anchor",
+                           f"the stage authors a {thesis.anchor} main candle (measured 2026-11-30 at 187.1.0, "
+                           f"{STAGE_LIMIT_PROBES} anchors), but omega's column model - hold ceilings, chain depths, "
+                           f"the presets' reports, the cadence - was measured on {list(MODELLED_ANCHORS)} only: read "
+                           f"the draft's diagnostics and a report preview before trusting this plan"))
+    # v0.22.0: IDENTITY's lengths, which the axis's schema does not declare and the stage holds (measured 2026-11-30)
+    for field, length, limit, sentence in identity_limit_problems(
+            {"name": thesis.name, "tagline": thesis.tagline, "description": thesis.description}):
+        out.append(Finding("error", f"THESIS_{field.upper()}_TOO_LONG" if length else "THESIS_NAME_EMPTY", field,
+                           f"{length} characters{' (trimmed)' if field == 'name' else ''}, the limit is {limit}: the "
+                           f"stage refuses it in the draft's diagnostics - \"{sentence}\" (measured, "
+                           f"{STAGE_LIMIT_PROBES} identity)"))
     sel = thesis.resolved_coin_selection()
     if sel.get("mode") == "explicit" and len(sel.get("tickers", [])) > 50:
         out.append(Finding("error", "THESIS_UNIVERSE_TOO_WIDE", "coin_selection",
@@ -137,7 +158,26 @@ def validate_thesis(thesis: Thesis) -> list[Finding]:
                                f"{role!r} is not one of the generated condition roles "
                                f"{list(EXIT_ROLES)} - plan() would refuse it"))
     out += validate_execution(thesis.execution or {})
+    out += stage_size_findings(thesis)
     return out
+
+
+def stage_size_findings(thesis: Thesis) -> list[Finding]:
+    """THESIS_STAGE_TOO_LARGE when the axes this thesis plans to would exceed the 256,000 UTF-8 bytes one stage may
+    send (omega.preflight.STAGE_AXES_MAX_BYTES): the stage refuses such a call and writes nothing. [] when the thesis
+    cannot be planned - its other findings say why."""
+    from .generate import plan
+    try:
+        size = axes_bytes(plan(thesis).axes())
+    except Exception:           # an unplannable thesis (unknown module, unread bracket ...) is reported elsewhere
+        return []
+    if size <= STAGE_AXES_MAX_BYTES:
+        return []
+    return [Finding("error", "THESIS_STAGE_TOO_LARGE", "axes",
+                    f"the plan's axes serialise to {size} UTF-8 bytes of compact JSON, over the "
+                    f"{STAGE_AXES_MAX_BYTES} one stage may send: the stage refuses it and writes nothing - "
+                    f"\"{STAGE_AXES_SENTENCE}\" (measured, {STAGE_LIMIT_PROBES} bytes). Stage fewer axes per call "
+                    f"or shorten the report")]
 
 
 def brief(p) -> str:

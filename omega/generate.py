@@ -243,19 +243,33 @@ MODULE_CLAUSES: dict[str, dict] = {
 # token cost for one piece of evidence - and, if weighted, counting it twice.
 CORRELATED_OSCILLATORS = {"RSI", "STOCHASTIC", "MFI", "BOLLINGER"}
 
-# Server-derived cadence and regime timeframe per anchor - every value MEASURED
-# against the server as of 2026-08-28 (anchor_sweep_2026-08-28.json + the 1h/4h
-# probes), and these four anchors are the platform's COMPLETE authorable set: the 1m
-# and 1d sweep probes were refused with REPORT_TIMEFRAME_NOT_AUTHORABLE, allowedDomain
-# enum ['5m','15m','1h','4h'] - below the published schema's 13-value enum. Two
-# guessed values died to measurement here: 4h cadence (guessed INTRADAY, measured
-# SWING) and 5m regime (guessed 1h, measured 15m).
+# Server-derived cadence per anchor - every value MEASURED against the server as of 2026-08-28
+# (anchor_sweep_2026-08-28.json + the 1h/4h probes), on the retired compile tool. Two guessed values died to
+# measurement here: 4h cadence (guessed INTRADAY, measured SWING) and 5m regime (guessed 1h, measured 15m).
+# 2026-11-30, contract 187.1.0 (OMEGA v0.22.0): 1h INTRADAY and 4h SWING read again (list_strategies, the record's
+# `catalogue`); 5m and 15m stand as measured 2026-08-28 and were not re-read. The platform authors NINE main candles
+# (AUTHORABLE_ANCHORS below) and serves a fourth cadence, POSITION (get_strategy's enum): the cadence of 30m, 2h, 8h,
+# 12h and 1d is NOT measured - no draft tool states one and no listed strategy has those candles - so they have no
+# entry here and every reader uses .get().
 CADENCE_FOR_ANCHOR = {"5m": "SCALPER", "15m": "SCALPER", "1h": "INTRADAY", "4h": "SWING"}
+# The main candles the stage authors and the ones its schema lists and the stage refuses, measured 2026-11-30 at
+# 187.1.0 (data/audit/probes_187_1_2026-11-30.json `anchors`: thirteen stages on one discarded draft). Until v0.22.0
+# omega held the four of 2026-08-28 as "the platform's COMPLETE authorable set"; the platform has served nine since
+# at least 182.3.2 (the vocabulary's `timeframes` block; reextraction_182_2026-11-20.json).
+AUTHORABLE_ANCHORS = ("5m", "15m", "30m", "1h", "2h", "4h", "8h", "12h", "1d")
+REFUSED_ANCHORS = ("1m", "3m", "3d", "1w")       # "Timeframe 'X' is not authorable as a main candle."
+# The anchors omega's own column model was measured on (hold ceilings, chain depths, the presets' reports): a thesis
+# on another authorable anchor is planned and draws THESIS_ANCHOR_MODEL_UNMEASURED, a warning.
+MODELLED_ANCHORS = ("5m", "15m", "1h", "4h")
 # The regime rung moved for the 4h anchor (platform, first seen 2026-11-18 13:25Z; vendor pack 32.0.104: "`regime` is
 # the anchor's regime rung, the shortest enabled timeframe at least three times the anchor (12h for a 4h anchor)").
 # Re-measured 2026-11-19 at 180.4.0 with preview_strategy_report (data/audit/reextraction_180_4_2026-11-19.json,
 # R1 - R4): a {rel: regime} column renders at 15m / 1h / 4h / 12h on a 5m / 15m / 1h / 4h strategy (1d before).
-REGIME_TF_FOR_ANCHOR = {"5m": "15m", "15m": "1h", "1h": "4h", "4h": "12h"}
+# The other five: measured 2026-11-20 at 182.3.2 (reextraction_182_2026-11-20.json, TF.anchors) and read again
+# 2026-11-30 at 187.1.0 as the `regimeTimeframe` preview_strategy_trade_levels states for a draft of each main candle
+# (probes_187_1_2026-11-30.json `anchors`): all nine as below.
+REGIME_TF_FOR_ANCHOR = {"5m": "15m", "15m": "1h", "30m": "2h", "1h": "4h", "2h": "8h", "4h": "12h", "8h": "1d",
+                        "12h": "1w", "1d": "1w"}
 
 # Modules whose columns are null outside crypto. FLOW_DIVERGENCE measured directly
 # (doc 12: "Perp/spot flow data unavailable" on GOOGL/GOLD); CVD via trap 21 (its
@@ -530,6 +544,13 @@ class StrategyPlan:
             out.append("activation: the thesis's own policy, staged whole on ACTIVATION (since contract 187.0.0 Radar "
                        "deployments, Trade Arena matches and Market Grid deployments all follow it once committed; "
                        "Market Grid judges it at each session's start)")
+            from .activation import KEEPS_ITS_HOURS_SENTENCE, MARKET_HOURS_TOOL, schedule_coverage
+            coverage = schedule_coverage(self.thesis.activation, self.thesis.anchor)
+            if coverage is not None and self.thesis.activation["schedule"]["enabled"]:
+                out.append(f"activation schedule: the gate lets this strategy decide {coverage} (the schedule alone: "
+                           f"an upper bound when the regime gate is on). Its windows are UTC hours and stay as "
+                           f"written: \"{KEEPS_ITS_HOURS_SENTENCE}\" ({MARKET_HOURS_TOOL}) - a window written for a "
+                           f"market session is one hour off after that market's next clock change")
         bracket = self.trade_bracket()
         legs = ("" if any(f.severity == "error" for f in findings) or not isinstance(bracket, dict) else
                 " - " + "; ".join(f"{side} stop {json.dumps(bracket[side]['stop'])}, "
@@ -654,7 +675,9 @@ class StrategyPlan:
         from .activation import validate_activation
         if self.thesis.activation is None:
             return []
-        return validate_activation(self.thesis.activation)
+        # v0.22.0: judged for this strategy's main candle, so a schedule gate that lets it decide no bar close is
+        # an error (ACTIVATION_SCHEDULE_DECIDES_NOTHING; the stage accepts such a schedule)
+        return validate_activation(self.thesis.activation, anchor=self.thesis.anchor)
 
     def menu_findings(self) -> list:
         """v0.18.0 alias of bracket_findings (the menu is gone at contract 185); removed in a later release."""
@@ -1420,7 +1443,7 @@ def emit_plan(plan_obj: StrategyPlan, name: str, *, out_dir=None) -> str:
     # cadence/regimeTimeframe have no field on any axis; keep them as local metadata.
     # Underscore keys never go to the API - strip every "_"-prefixed key before any
     # submission.
-    payload["_cadence"] = CADENCE_FOR_ANCHOR[plan_obj.thesis.anchor]
+    payload["_cadence"] = CADENCE_FOR_ANCHOR.get(plan_obj.thesis.anchor)      # None: not measured for this anchor
     payload["_regimeTimeframe"] = REGIME_TF_FOR_ANCHOR[plan_obj.thesis.anchor]
     path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
     return str(path)

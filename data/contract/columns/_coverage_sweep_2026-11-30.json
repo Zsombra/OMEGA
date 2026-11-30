@@ -1,0 +1,19 @@
+{
+ "_what": "Headers minted live by preview_strategy_report during the 2026-11-30 coverage sweep. HEADERS ONLY - render_coverage treats every string in this file as a seen header, so nothing else may be added here.",
+ "headers": [
+  "poolAboveAge",
+  "poolAboveAge_er",
+  "poolAboveAge_now",
+  "poolAboveAge_t1",
+  "poolAboveAge_t2",
+  "poolAboveAge_t3",
+  "poolAboveAge_trend",
+  "poolBelowAge",
+  "poolBelowAge_er",
+  "poolBelowAge_now",
+  "poolBelowAge_t1",
+  "poolBelowAge_t2",
+  "poolBelowAge_t3",
+  "poolBelowAge_trend"
+ ]
+}
