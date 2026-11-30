@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RECORD = json.loads((ROOT / ACTIVATION_PROBES).read_text(encoding="utf-8"))
 SCHEMA_185_2 = json.loads((ROOT / "data/contract/stage_strategy_draft/schema_20261127T002954Z.json")
                           .read_text(encoding="utf-8"))
+# 2026-11-30, contract 187.0.0 (OMEGA v0.21.0): the pinned capture is the 187.0.0 one (tests/test_contract_187.py);
 # 2026-11-30, contract 186.0.0 (OMEGA v0.20.0): the pinned capture is the 186.0.0 one (tests/test_contract_186.py); this
 # file stays the record of 185.6.0 and reads its own capture by path
 SCHEMA_185_6 = json.loads((ROOT / "data/contract/stage_strategy_draft/schema_20261129T053712Z.json")

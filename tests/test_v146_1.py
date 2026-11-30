@@ -380,4 +380,5 @@ def test_the_version_moved_past_0_11_0():
     # 0.18.0 on 2026-11-27 (contract 185.2.0, tests/test_contract_185.py)
     # 0.19.0 on 2026-11-29 (contract 185.6.0, tests/test_contract_185_6.py)
     # 0.20.0 on 2026-11-30 (contract 186.0.0, tests/test_contract_186.py)
-    assert 'version = "0.20.0"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    # 0.21.0 on 2026-11-30 (contract 187.0.0, tests/test_contract_187.py)
+    assert 'version = "0.21.0"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")

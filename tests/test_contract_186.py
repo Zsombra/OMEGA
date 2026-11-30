@@ -4,7 +4,10 @@ One sentence of `stage_strategy_draft`'s description moved against the 185.6.0 c
 draft tools or the ten other authoring tools: a committed activation policy is no longer stored only - "Radar
 deployments and Trade Arena matches follow the policy; Market Grid deployments still carry their own regime and time
 rules". No schema moved, so OMEGA stages and judges as at 185.6.0 (tests/test_contract_185_6.py); what moved in OMEGA
-is the pin and the wording. No draft was staged and no probe run for this contract."""
+is the pin and the wording. No draft was staged and no probe run for this contract.
+
+2026-11-30, contract 187.0.0 (OMEGA v0.21.0): the pinned capture is the 187.0.0 one (tests/test_contract_187.py); this
+file stays the record of 186.0.0 and reads its own capture by path."""
 import json
 from dataclasses import replace
 from pathlib import Path
@@ -33,8 +36,10 @@ S186 = _j("schema_20261130T035112Z.json")
 
 
 def test_the_pinned_capture_is_186_0_0():
-    doc = stage_schema()
-    assert doc == S186
+    # pinned until contract 187.0.0 the same day; 187 moved no schema, so the pinned stage schemas equal this one's
+    doc = S186
+    for part in ("inputSchema", "outputSchema"):
+        assert stage_schema()["stage_strategy_draft"][part] == doc["stage_strategy_draft"][part]
     assert (doc["contractVersion"], doc["buildSha"]) == ("186.0.0", "05dfa0aa98a3e766ce46bd18bba1a5511e929604")
     assert doc["surfaceHash"] == "53880539155adab42f602123f6f423bb8f0754f62ace57a081973a07c1434cce"
     assert doc["observedAt"] == "2026-11-30T03:03:18Z" and doc["_absent"] == []
@@ -73,7 +78,8 @@ def test_the_manager_row_agrees_on_all_six_tools():
 def test_the_manifest_names_186_0_0_over_185_6_0_and_the_extraction_stays_184_3_2():
     manifest = json.loads((ROOT / "data/contract/_manifest.json").read_text(encoding="utf-8"))
     ws = manifest["writeSurface"]
-    assert versions(ws)[:3] == ["186.0.0", "185.6.0", "185.2.0"]
+    assert versions(ws)[:4] == ["187.0.0", "186.0.0", "185.6.0", "185.2.0"]
+    ws = surface("186.0.0", manifest)                                             # one level down since 187.0.0
     assert (ws["servedContractVersion"], ws["buildSha"], ws["notedAt"]) == (
         "186.0.0", "05dfa0aa98a3e766ce46bd18bba1a5511e929604", "2026-11-30")
     assert ws["schema"] == "data/contract/stage_strategy_draft/schema_20261130T035112Z.json"
@@ -83,17 +89,18 @@ def test_the_manifest_names_186_0_0_over_185_6_0_and_the_extraction_stays_184_3_
     assert below is surface("185.6.0", manifest) and below["buildSha"].startswith("105cd991")
     assert below["schema"] == "data/contract/stage_strategy_draft/schema_20261129T053712Z.json"
     assert manifest["servedContractVersion"] == "184.3.2"                         # no metric re-extraction
-    assert 'version = "0.20.0"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    # 0.20.0 until contract 187.0.0 the same day (0.21.0, tests/test_contract_187.py)
 
 
-def test_the_activation_note_says_radar_and_the_arena_follow_the_policy():
+def test_the_activation_note_names_who_follows_the_policy():
     p = plan(replace(PRESETS["trend-continuation"], activation=PLATFORM_ACTIVATION))
     assert p.axes()["ACTIVATION"] == {"activation": PLATFORM_ACTIVATION}          # staged as at 185.6.0
     notes = [line for line in p.critique() if line.startswith("activation: the thesis's own policy")]
     assert len(notes) == 1
     note = notes[0]
-    assert "since contract 186.0.0 Radar deployments and Trade Arena matches follow it once committed" in note
-    assert "Market Grid deployments carry their own rules" in note
+    # the 186.0.0 note ("Radar deployments and Trade Arena matches follow it ...; Market Grid deployments carry their
+    # own rules") was replaced at 187.0.0: every deployment kind follows the policy (tests/test_contract_187.py)
+    assert "Radar deployments, Trade Arena matches and Market Grid deployments all follow it once committed" in note
     assert "stored" not in note and "no deployment reads it" not in note
     # a thesis naming no policy stages no axis and says nothing of it - unchanged
     bare = plan(PRESETS["trend-continuation"])
