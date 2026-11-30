@@ -15,6 +15,11 @@ rules": once committed, a policy decides when the agent runs on Radar and in the
 No input or output schema moved (still nine axes), so this module judges and stages exactly as at 185.6.0; the rules
 below were measured at 185.6.0 and not re-measured at 186.0.0.
 
+2026-11-30, contract 187.0.0 (OMEGA v0.21.0): every deployment kind follows the policy. The sentence now reads "Radar
+deployments, Trade Arena matches and Market Grid deployments follow the policy; Market Grid judges it at each
+session's start" - at 187.0.0 a Market Grid deployment lost its own slot rules. Again no input or output schema moved
+in the tools OMEGA pins, and the rules below were not re-measured at 187.0.0.
+
 The axis is optional on a stage and OMEGA stages it only when the thesis names a policy (Thesis.activation): a new
 strategy without it holds PLATFORM_ACTIVATION, the policy get_strategy serves on a strategy that never staged one.
 

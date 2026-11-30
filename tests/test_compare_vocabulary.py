@@ -93,8 +93,8 @@ def test_main_exits_0_when_identical_and_1_when_an_enum_moved(tmp_path, capsys):
     # 149.1.0 schema_20261105T181932Z
     # 180.4.0 since 2026-11-19 (schema_20261119T202415Z); 182.3.2 since 2026-11-20 (schema_20261120T142253Z);
     # 184.3.2 since 2026-11-22; 185.2.0 since 2026-11-27 (schema_20261127T002954Z); 185.6.0 since 2026-11-29
-    # (schema_20261129T053712Z); 186.0.0 since 2026-11-30
-    assert printed["storedStageCapture"] == "data/contract/stage_strategy_draft/schema_20261130T035112Z.json"
+    # (schema_20261129T053712Z); 186.0.0 since 2026-11-30 (schema_20261130T035112Z); 187.0.0 since 2026-11-30
+    assert printed["storedStageCapture"] == "data/contract/stage_strategy_draft/schema_20261130T063410Z.json"
 
 
 def test_the_stored_enums_are_read_off_the_saved_108_stage_schema():

@@ -328,6 +328,8 @@ class Thesis:
     # strategy's policy as it is. At 185.6.0 the platform stored the policy and no deployment read it.
     # 2026-11-30, contract 186.0.0 (OMEGA v0.20.0): the policy is live - Radar deployments and Trade Arena matches
     # follow it once committed (it decides when the agent runs); Market Grid deployments carry their own rules.
+    # 2026-11-30, contract 187.0.0 (OMEGA v0.21.0): Market Grid deployments follow it too, judged at each session's
+    # start - every deployment kind does.
     activation: dict | None = None
     # Condition ROLES (EXIT_ROLES: "UP", "CORE_DOWN", ...) whose entry condition is also an
     # exit: each gains the v88 split, an exit rule CLOSE_ON_<key> closing the side its
@@ -523,9 +525,11 @@ class StrategyPlan:
         if self.thesis.activation is not None:
             # 2026-11-30, contract 186.0.0 (OMEGA v0.20.0): was "(stored; at contract 185.6.0 no deployment reads it
             # yet)" - the policy is live for Radar and the Arena
-            out.append("activation: the thesis's own policy, staged whole on ACTIVATION (since contract 186.0.0 Radar "
-                       "deployments and Trade Arena matches follow it once committed; Market Grid deployments carry "
-                       "their own rules)")
+            # 2026-11-30, contract 187.0.0 (OMEGA v0.21.0): was "(since contract 186.0.0 Radar deployments and Trade
+            # Arena matches follow it once committed; Market Grid deployments carry their own rules)"
+            out.append("activation: the thesis's own policy, staged whole on ACTIVATION (since contract 187.0.0 Radar "
+                       "deployments, Trade Arena matches and Market Grid deployments all follow it once committed; "
+                       "Market Grid judges it at each session's start)")
         bracket = self.trade_bracket()
         legs = ("" if any(f.severity == "error" for f in findings) or not isinstance(bracket, dict) else
                 " - " + "; ".join(f"{side} stop {json.dumps(bracket[side]['stop'])}, "
