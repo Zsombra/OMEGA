@@ -53,15 +53,16 @@ def test_the_extraction_and_the_write_surface_are_184_3_2():
     assert versions(MANIFEST)[:2] == ["184.3.2", "182.3.2"]
     # 185.2.0 on top of the write surface since 2026-11-27 (the corpus stays the 184.3.2 extraction)
     # 185.6.0 on top of that since 2026-11-29 (OMEGA v0.19.0; still the 184.3.2 extraction)
-    assert versions(MANIFEST["writeSurface"])[:4] == ["185.6.0", "185.2.0", "184.3.2", "182.3.2"]
+    # 186.0.0 on top of that since 2026-11-30 (OMEGA v0.20.0; still the 184.3.2 extraction)
+    assert versions(MANIFEST["writeSurface"])[:5] == ["186.0.0", "185.6.0", "185.2.0", "184.3.2", "182.3.2"]
     from tests.manifest_chain import surface
     assert surface("184.3.2", MANIFEST)["buildSha"] == RECORD["buildSha"]
     assert _s184()["contractVersion"] == RECORD["contractVersion"] == "184.3.2"
     index = json.loads((ROOT / "data/contract/metrics/_index.json").read_text(encoding="utf-8"))
     assert (index["contractVersion"], index["buildSha"], index["metricCount"]) == ("184.3.2", RECORD["buildSha"], 586)
     # 0.17.0 until 2026-11-27 (0.18.0 since, tests/test_contract_185.py); 0.19.0 since 2026-11-29
-    # (tests/test_contract_185_6.py)
-    assert 'version = "0.19.0"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    # (tests/test_contract_185_6.py); 0.20.0 since 2026-11-30 (tests/test_contract_186.py)
+    assert 'version = "0.20.0"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
 
 
 def test_the_six_draft_tools_did_not_move():

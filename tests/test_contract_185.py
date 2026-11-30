@@ -101,12 +101,14 @@ def test_the_pinned_capture_is_185_2_0_and_its_stage_schema_is_the_live_one():
     manifest = json.loads((ROOT / "data/contract/_manifest.json").read_text(encoding="utf-8"))
     # 2026-11-29: the 185.6.0 block on top, this one its `supersedes` (one level deeper), found by version
     from tests.manifest_chain import surface, versions
-    assert versions(manifest["writeSurface"])[:3] == ["185.6.0", "185.2.0", "184.3.2"]
+    # 2026-11-30: the 186.0.0 block on top of that
+    assert versions(manifest["writeSurface"])[:4] == ["186.0.0", "185.6.0", "185.2.0", "184.3.2"]
     ws = surface("185.2.0", manifest)
     assert (ws["servedContractVersion"], ws["supersedes"]["servedContractVersion"]) == ("185.2.0", "184.3.2")
     assert tl.MENU_SCHEMA == ws["supersedes"]["schema"] and tl.menu_schema()["contractVersion"] == "184.3.2"
-    # 0.18.0 until 2026-11-29 (0.19.0 since, tests/test_contract_185_6.py)
-    assert 'version = "0.19.0"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    # 0.18.0 until 2026-11-29 (0.19.0 since, tests/test_contract_185_6.py); 0.20.0 since 2026-11-30
+    # (tests/test_contract_186.py)
+    assert 'version = "0.20.0"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
 
 
 @pytest.mark.parametrize("preset", sorted(PRESETS))

@@ -325,7 +325,9 @@ class Thesis:
     # {regime: {enabled, regimes, minConviction, volatilities, duringWarnings}, schedule: {enabled, windows}}, each
     # window {hours, days} in UTC (omega/activation.py, judged whole by validate_activation). None means the axis is
     # NOT staged: a new strategy holds the platform's own policy (both gates off - always on) and an update leaves the
-    # strategy's policy as it is. The platform stores the policy and, at 185.6.0, no deployment reads it yet.
+    # strategy's policy as it is. At 185.6.0 the platform stored the policy and no deployment read it.
+    # 2026-11-30, contract 186.0.0 (OMEGA v0.20.0): the policy is live - Radar deployments and Trade Arena matches
+    # follow it once committed (it decides when the agent runs); Market Grid deployments carry their own rules.
     activation: dict | None = None
     # Condition ROLES (EXIT_ROLES: "UP", "CORE_DOWN", ...) whose entry condition is also an
     # exit: each gains the v88 split, an exit rule CLOSE_ON_<key> closing the side its
@@ -519,8 +521,11 @@ class StrategyPlan:
         out += [f"trade bracket {f.severity}: {f}" for f in findings]
         out += [f"activation {f.severity}: {f}" for f in self.activation_findings()]
         if self.thesis.activation is not None:
-            out.append("activation: the thesis's own policy, staged whole on ACTIVATION (stored; at contract 185.6.0 "
-                       "no deployment reads it yet)")
+            # 2026-11-30, contract 186.0.0 (OMEGA v0.20.0): was "(stored; at contract 185.6.0 no deployment reads it
+            # yet)" - the policy is live for Radar and the Arena
+            out.append("activation: the thesis's own policy, staged whole on ACTIVATION (since contract 186.0.0 Radar "
+                       "deployments and Trade Arena matches follow it once committed; Market Grid deployments carry "
+                       "their own rules)")
         bracket = self.trade_bracket()
         legs = ("" if any(f.severity == "error" for f in findings) or not isinstance(bracket, dict) else
                 " - " + "; ".join(f"{side} stop {json.dumps(bracket[side]['stop'])}, "

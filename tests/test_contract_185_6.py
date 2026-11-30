@@ -20,6 +20,10 @@ ROOT = Path(__file__).resolve().parents[1]
 RECORD = json.loads((ROOT / ACTIVATION_PROBES).read_text(encoding="utf-8"))
 SCHEMA_185_2 = json.loads((ROOT / "data/contract/stage_strategy_draft/schema_20261127T002954Z.json")
                           .read_text(encoding="utf-8"))
+# 2026-11-30, contract 186.0.0 (OMEGA v0.20.0): the pinned capture is the 186.0.0 one (tests/test_contract_186.py); this
+# file stays the record of 185.6.0 and reads its own capture by path
+SCHEMA_185_6 = json.loads((ROOT / "data/contract/stage_strategy_draft/schema_20261129T053712Z.json")
+                          .read_text(encoding="utf-8"))
 OK = "no error"
 
 
@@ -43,8 +47,11 @@ def _agrees(findings, errors) -> bool:
 
 # --- the write surface ------------------------------------------------------------------------------------------
 def test_the_pinned_write_schema_is_185_6_0_and_serves_the_axis():
-    doc = stage_schema()
+    # 2026-11-30: pinned until then; 186.0.0 moved no schema, so the pinned capture's stage schemas equal this one's
+    doc = SCHEMA_185_6
     assert (doc["contractVersion"], doc["buildSha"][:8]) == ("185.6.0", "105cd991")
+    for part in ("inputSchema", "outputSchema"):
+        assert stage_schema()["stage_strategy_draft"][part] == doc["stage_strategy_draft"][part]
     assert served() and not served(SCHEMA_185_2)
     axes = doc["stage_strategy_draft"]["inputSchema"]["properties"]["axes"]
     assert tuple(a for a in AXES) == ("IDENTITY", "TIMEFRAME_PROFILE", "REPORT", "MARKET_READ", "CONDITIONS",
@@ -55,7 +62,7 @@ def test_the_pinned_write_schema_is_185_6_0_and_serves_the_axis():
 
 
 def test_the_axis_is_the_only_thing_that_moved_in_the_six_draft_tools_against_185_2_0():
-    new = stage_schema()
+    new = SCHEMA_185_6          # 2026-11-30: its own capture (the pinned one is 186.0.0's, whose sentence differs)
     moved = set()
 
     def walk(a, b, path):
@@ -128,7 +135,9 @@ def test_a_refused_policy_is_named_in_the_critique_and_never_repaired():
 
 # --- the rules, replayed from the record ------------------------------------------------------------------------
 def test_the_record_is_of_the_pinned_contract_and_was_discarded():
-    doc = stage_schema()
+    # 2026-11-30, contract 186.0.0 (OMEGA v0.20.0): the record is of 185.6.0, the pinned contract until then; the
+    # rules were not re-measured at 186.0.0 (its schemas equal 185.6.0's, tests/test_contract_186.py)
+    doc = SCHEMA_185_6
     assert (RECORD["contractVersion"], RECORD["buildSha"]) == (doc["contractVersion"], doc["buildSha"])
     assert "discarded at draftVersion 89 and read back null" in RECORD["_what"]
     assert RECORD["readBack"]["committedRevision"] is None

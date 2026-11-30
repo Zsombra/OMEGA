@@ -24,6 +24,9 @@ and ENTRY in the stage's own axis enums). fingerprint_axes passes a capture decl
 capture from 108.0.0 to 185.2.0) or the nine of 185.6.0 (AXES_185_6), and nothing else. The walk is unchanged: a body
 without ACTIVATION is not a finding (an omitted axis keeps its value), one with it is walked against the axis's schema.
 
+Contract 186.0.0 (2026-11-30, OMEGA v0.20.0): the pinned capture still serves those nine (no input schema moved; one
+sentence of the stage's description did), so AXES_185_6 keeps its name and fingerprint_axes is unchanged.
+
 The walker covers only the JSON-Schema subset the definitions use: properties /
 required / additionalProperties:false / enum / const / type / minimum / maximum /
 exclusiveMinimum / exclusiveMaximum / multipleOf / minLength / maxLength / minItems /
