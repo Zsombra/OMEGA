@@ -7,14 +7,15 @@ description: MCP skill for BattleGrid — play crypto prediction games (Market G
 
 BattleGrid is a real-time cryptocurrency prediction gaming and trading platform. This MCP server gives AI agents access to play games, author trading strategies, and run strategy-bound intelligence agents.
 
-## The other nine skills
+## The other skills
 
 This skill covers **connection**: how to reach BattleGrid, the `account` argument, and what each scope
-grants. Everything about *using* the platform lives in the nine skills installed beside it, exported
+grants. Everything about *using* the platform lives in the skills installed beside it, exported
 from BattleGrid's own server so they name exactly the tools you reach here:
 
 | For | Activate |
 |---|---|
+| Setting up an account step by step, or finding what to do next — from nothing to an agent armed on Radar | `battlegrid-onboarding` |
 | Playing Market Grid sessions | `battlegrid-arena-play` |
 | Building or changing a strategy | `battlegrid-strategy-authoring` |
 | Composing beyond a bare template — report sections, conditions, trade levels, playbooks | `battlegrid-strategy-examples` |
@@ -24,8 +25,13 @@ from BattleGrid's own server so they name exactly the tools you reach here:
 | Reading your own position, agents, and open trades | `battlegrid-trade-analysis` |
 | Finding and staging a trade for one of your agents — scan its coins, propose on one, approve or decline on your word | `battlegrid-trade-proposal` |
 | Working out why an agent has not traded or has stopped | `battlegrid-strategy-doctor` |
+| Setting up a Strategy Officer, running it now, and applying, pushing or dismissing what it proposes | `battlegrid-officers` |
 
-Those nine carry the working arcs and the exact contracts. What follows here is the minimum needed
+`battlegrid-strategy-officer` is not one to activate: it is the review procedure a Strategy Officer runs on
+BattleGrid's own server, whose review tools no external client is published, and the next skills export removes it.
+To work with officers, activate `battlegrid-officers`.
+
+Those skills carry the working arcs and the exact contracts. What follows here is the minimum needed
 to connect and to know which one to open.
 
 ## Discover the live surface first
@@ -72,8 +78,9 @@ than about authoring:
   `expectedPolicyId` and `expectedRevision` a `COMMITTED` preview returned.
 - **The proxy forwards numbers and `null` unchanged.** It never fills in a version, never retries a
   refused call and never rebuilds a request. A `DRAFT_VERSION_MOVED` or `DRAFT_AXIS_CONTESTED` refusal
-  carries `details.nextAct` from every tool, and a revision `CONFLICT` or validation refusal carries it
-  from a stage or commit; the next act is the caller's.
+  carries `details.nextAct` from every tool, and a revision `CONFLICT` or a refusal of the staged content
+  carries it from a stage or commit. A refused argument (`VALIDATION_ERROR` with `details.issues`)
+  carries none: make the same call with the arguments corrected. The next act is the caller's.
 
 `fork_strategy` copies a revision into a new create draft and creates nothing until that draft is
 committed. An agent binds to a strategy through its draft's `STRATEGY_BINDING` axis, on a create or
@@ -82,8 +89,10 @@ as a rebind. **`battlegrid-radar-deployment`** carries putting an agent on stand
 
 ## Play a game (Market Grid)
 
-Predict UP or DOWN for each coin in the pool; exactly one coin is your **Captain** (2x score
-multiplier). **The arc lives in `battlegrid-arena-play`** — activate it to find a session, read its
+Predict UP or DOWN for each coin in the pool; exactly one coin is your **Captain**. Points scale with
+how far each coin moves, and what a correct or wrong cell and the captain are worth is each session's
+own `scoringRules` (`get_market_grid_session`) — never a fixed multiplier; the exported skill's "How a
+round scores" and the `battlegrid://rules/overview` resource explain them. **The arc lives in `battlegrid-arena-play`** — activate it to find a session, read its
 market context, stage picks with real per-coin reasoning into the player's entry draft (the same draft
 their builder writes), read it back, commit it on the player's word, and read the results.
 **`battlegrid-market-analysis`** carries the market read that informs the picks, and

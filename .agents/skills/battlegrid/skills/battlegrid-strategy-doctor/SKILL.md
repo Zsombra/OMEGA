@@ -10,9 +10,7 @@ to find out what, from the fields that actually say so — and then to say what 
 terms of levers that exist.
 
 Everything you do here is a **read**. You have no write path, and you do not acquire one by finding
-a problem: the fix runs through the flow that owns it, with that flow's own confirms. The agent's
-draft tools are visible in this skill so that a risk-limit improvement can name its lever exactly
-(step 4) — never so that you call them from this arc.
+a problem: the fix runs through the flow that owns it, under that flow's own approval.
 
 ## The five failures this flow exists to prevent
 
@@ -57,8 +55,15 @@ Three reads, and they are not interchangeable:
   — they describe different stages and merging them invents a cause.
 - Render every code through its display meta. A raw `NO_ENTRY_CONDITION` or `OPEN_POSITION_CONFLICT` on
   screen is a system identifier leaking into an explanation.
-- **`get_agent_decision_context` is keyed by COIN**, not by agent. Use it for "why did nothing
-  happen on SOL", once you know which coin the blocks are about.
+- **`get_agent_decision_context` reads the decision behind an OPEN position.** It is keyed by team
+  and coin and answers only for the agent position open there; for a coin with nothing open on that
+  team it is `null`, so it never explains a trade that did not happen. Without a `teamId` it reads
+  Main, so pass the position's team: the `teamId` of its `list_user_active_positions` row, or the
+  agent's `tradingTeamId` on `get_agents_hub`, or a `list_radar_deployments` row's `teamId`. For "why did nothing happen on SOL", read
+  `list_gate_blocks` for the pre-model refusals on that coin, and for a Radar coin
+  `get_radar_activity_summary` for its causes, then `get_radar_close_decisions` for the bars it
+  decided — both on the team the agent trades on, as `teamId` (a `list_radar_deployments` row's
+  `teamId`); without one they read Main's deployment.
 - **`get_agent_coin_qualification` answers the forward-looking half.** The reason codes above say
   why an agent did NOT trade in the past; this says whether a coin would route for it RIGHT NOW,
   and which gate stops it — the strategy's entry condition, candidate levels, the ATR% volatility
@@ -80,14 +85,19 @@ Three reads, and they are not interchangeable:
   or `ORPHANED` it is not — the agent runs a materialized copy at its own `strategyRevision` — so
   name the binding state beside the definition rather than letting current rules read as running
   ones.
-- **Gate blocks link to their thought log** through `sourceThoughtLogId` — follow it with
-  `get_agent_thought_log` when the block's reason needs the evaluation behind it.
-- `get_signal_performance` / `list_signal_logs` when the question is whether the signals fired, as
-  distinct from whether the trades made money. `list_trade_outcomes` and `get_agent_journal` for
-  what did happen.
-- **`get_agent_conviction_calibration` honours `readiness`.** An `INSUFFICIENT_DATA` calibration
-  carries no win rate — report that there is not yet enough history, never a rate derived from a
-  handful of trades.
+- **A gate block carries the evaluation that refused it** in its `decisionRecord` — read it there
+  when the block's reason needs the evaluation behind it; there is no id to follow to another read.
+- `list_signal_logs` narrowed by `agentId` when the question is whether the signals fired, as
+  distinct from whether the trades made money: its `summary` counts the evaluations and entries, and a
+  failed row's `rejection` names why its order was refused. `list_agent_trades` narrowed by `agentId`,
+  `list_agent_market_grid_decisions` and `get_agent_activity_feed` for what did happen, and
+  `get_signal_log`'s `thesisReasoning` for why a trade was taken.
+- **`get_agent_conviction_calibration` honours `readiness`.** It serves one row per model the
+  agent's closed trades were decided by, under `calibration.rows`; read the row whose `isCurrentModel`
+  is true and name its model. An `INSUFFICIENT_DATA` group carries no win rate — report that there is not
+  yet enough history on the current model, never a rate derived from a handful of trades, and never
+  another model's row in its place. Bands compare in R (`averageGrossR` over `rTradeCount` trades), never
+  in USD.
 
 **Every stated cause cites the typed reason or journal entry it came from.** "It is blocked" is not
 a diagnosis; "OPEN_POSITION_CONFLICT, 14 times, most recently 2h ago" is.
@@ -122,12 +132,10 @@ Present a ranked list. **Each item names the concrete thing that would apply it:
 
 - a **strategy-rule** change → the `strategy-authoring` skill, whose arc stages the change into
   the strategy's draft, reads it back with its diff and impact, and commits only on the player's
-  confirming pick;
-- a **deployment or radar policy** change → the `radar-deployment` skill's tools, named;
-- a **risk-limit or budget** change → `agent-management`'s draft: the complete TRADING_CONFIG
-  axis — a **whole-object** write, the current limits read and the complete object written back —
-  staged with `stage_agent_draft` and committed with `commit_agent_draft` once that flow's
-  confirmation is answered;
+  approval of the commit;
+- a **deployment or radar policy** change → the `radar-deployment` skill;
+- a **risk-limit or budget** change → the `agent-management` skill, on the agent's TRADING_CONFIG
+  axis;
 - a **halt recovery** → the specific lever from step 3.
 
 An improvement with **no lever on this platform** is labelled as such, explicitly, and never
@@ -139,13 +147,13 @@ is to say.
 One question to the player, offering exactly:
 
 1. **Explain only** — the diagnosis stands as the answer.
-2. **Apply via the named tools** — you activate the owning skill and its arc takes over, with its
-   own reads, blast-radius statements and confirms.
+2. **Apply via the named skill** — you activate the owning skill and its arc takes over, with its
+   own reads, blast-radius statements and approvals.
 3. **Draft the change for review** — you write out what would change, and nothing runs.
 
 **Applying routes through the owning flow.** You never write directly, never skip the owning
-flow's confirm, and never treat "apply" as consent for a change that flow would have asked about
-separately.
+flow's statement or its approval, and never treat "apply" as approval of a change that flow states
+and calls separately.
 
 ## UNDETERMINED, never "no issue"
 
@@ -156,18 +164,17 @@ it is undetermined.
 
 ## Negatives
 
-- **Never call `test_generate_deployment_grid`.** It runs a billed LLM generation against the
-  player's intelligence credits and writes thought and activity records. It is the deployment
-  flow's composition aid for tuning a draft — it is not a diagnostic read, and running it as one
-  charges the player to answer a question the journals already answer.
-- **Never name a strategy write tool, even to forbid it.** Reading a rule is not authority to change
-  one: route a rule change by naming the `strategy-authoring` skill, as step 4 does. The authoring
-  tools are in a family this skill does not declare, and a skill body that names an unreachable tool
-  — including in a negative — fails the registry's reachability check.
-- **Never call the agent's draft tools from this arc.** Step 4 names `stage_agent_draft` and
-  `commit_agent_draft` as the lever a risk-limit change takes; applying it activates
-  `agent-management`, whose arc stages the change, reads the draft back, states the radius and asks
-  before anything is committed.
+- **Never run a sample arena entry for a deployment preset.** That is the deployment test
+  generation, the `radar-deployment` skill's composition aid for tuning a draft. It runs a billed LLM
+  generation against the player's intelligence credits and writes decision and activity records — it
+  is not a diagnostic read, and running it as one charges the player to answer a question the
+  journals already answer.
+- **Never name a write tool, even to forbid it.** Reading is not authority to change: route every
+  change by naming the skill that owns it, as step 4 does. This skill declares no family that writes,
+  and a skill body that names an unreachable tool — including in a negative — fails the registry's
+  reachability check.
+- **Never archive, reactivate, halt, resume or reconfigure the agent, and never stage, commit or
+  discard its draft, from this arc.** A change opens the owning skill (step 5).
 - Never diagnose from the agent's own prose or overlay text where a typed field exists.
 - Never present a gate-block count as a rate, a trend, or a percentage — report it as served.
 

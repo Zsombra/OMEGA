@@ -1,11 +1,12 @@
 {
-  "version": 1,
+  "version": 2,
   "skills": {
     "battlegrid": {
       "source": "playbattlegrid/battlegrid-mcp",
+      "commit": "6d9eeff56e699cbe55c6c4338f9648fb396be132",
       "sourceType": "github",
       "skillPath": "SKILL.md",
-      "computedHash": "2e5c05a52bb11847489f772bedaf079f901c198a8051fc0fe4ad9947582a9e87"
+      "computedHash": "91e9a3d53ea41500056f7071790e22e9c9ab835d024542c12d162ddd8d4fe9ef"
     }
   }
 }

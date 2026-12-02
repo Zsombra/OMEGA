@@ -7,6 +7,20 @@ MCP server for [BattleGrid](https://battlegrid.trade) — play crypto prediction
 
 It is a thin, authenticated **stdio proxy** to BattleGrid's remote MCP server (Stripe `@stripe/mcp` pattern — no business logic). It discovers tools, prompts, and resources live from the server and re-exposes them to local MCP clients (Claude Desktop, Claude Code, Cursor). Capabilities are always **discovered live** — this package never hardcodes the tool catalog.
 
+## v32 — MCP SDK v2, both protocol eras, Node 20
+
+**The proxy now runs on MCP SDK v2 and requires Node.js 20 or newer.** That is the whole reason for the MAJOR: SDK v2
+supports no older Node, and dropping a supported runtime is a break in how the proxy runs, even though nothing about
+how you call it changes.
+
+- **Upstream, it negotiates.** The proxy speaks protocol 2026-07-28 to a server that serves it — BattleGrid does from
+  contract v116 — in one `server/discover` round trip, and falls back to the 2025 `initialize` handshake with one that
+  does not. No release is needed when the server moves.
+- **Downstream, nothing changes.** Your local client connects over stdio as before, every argument but `account` is
+  forwarded verbatim, and the announced contract is still read from the upstream handshake.
+- **A transient failure is retried on a fresh connection**, and an authentication failure (HTTP 401 or 403) is
+  reported at once, read from the HTTP status rather than from the error's wording.
+
 ## v31 — the announced contract is read from the server, not declared here
 
 **The package version no longer tracks the server's contract, and no longer claims to.** Through v30 it did: the proxy announced `battlegrid@<package version>` downstream, so the published number was read as the contract a client would reach, and keeping the two in step was a manual release chore. It did not hold — the package sat at `11.0.0` against a deployed contract of `19.3.0` for ten days, `5.1.0` was declared here and never published at all, and four of the last five releases were version bumps carrying no code change.
@@ -24,10 +38,2349 @@ Seeing package `31.x` alongside handshake `battlegrid@33.x` — the package **be
 
 **What this changes for you:** nothing about how you call anything. Upgrading the package no longer waits on a server deploy, and a server deploy no longer strands you on a package that names the wrong contract — reconnect and the announcement follows. **Contract breaking-change notes are no longer keyed to package versions**, since a contract move is no longer a release here; the v11-and-earlier notes below are kept as history, and the live vocabulary is always discovery.
 
+## Contract history — v189 (every trading row names its account; what cannot be marked is absent)
+
+**v189 is MAJOR: three served figures may now be `null`.** BattleGrid gains paper wallets: a wallet of simulated money
+an agent can trade on. No tool serves a paper wallet's trade, signal, order, position, block or halt. Every row a
+trading tool serves is a real one and says so, and every breakdown tool answers a paper wallet's `teamId` as it
+answers an unknown id. No tool is added or retired.
+
+### Retyped output — the reason v189 is MAJOR
+
+- **`netAfterLlmUsd`** is `number | null` in the LLM spend figures of `get_agent_llm_spend` and
+  `get_llm_spend_breakdown`, and in `get_account_review_analytics`' rows and totals. It is `null` where a scope nets
+  nothing; every scope a tool reads today still serves a number.
+- **`openUnrealizedPnl`** in `get_agent_profile` and **`unrealizedPnlUsd`** in `get_public_agent_open_positions` are
+  `number | null`: `null` when at least one position is open and none has a usable mark. A book of only unpriced
+  positions served `0` before.
+
+A client typed on `number` for any of the three must admit `null`.
+
+### Widened output
+
+- **`list_agent_trades`, `list_signal_logs` and `list_agent_open_orders`**: every row gains `accountKind`
+  (`REAL` | `SIMULATED`) and `teamId`, the kind and the wallet of the account the row was made on. Every row served is
+  `REAL`.
+- **`list_user_active_positions`**: every position gains `accountKind`, and a position's `pricingStatus` admits
+  `NOT_MARKED`.
+- **The LLM spend figures** gain `offWallet` (`{ ... } | null`, the shape of `agentSpend`): the scope's agents' model
+  spend that was recorded on no account, which is a Trade Arena match's decisions. It is served for the account, for
+  an agent and for a strategy cohort not narrowed to a team, so `agentSpend` plus `offWallet` is all of their spend.
+  It is never subtracted from `netAfterLlmUsd`. It is `null` on a team's scope and on a member row.
+
+### Widened input
+
+- **`list_officer_reviews`**: `teamId` accepts a paper wallet's id. A review is of an agent, not of a trade.
+
+### Changed values — the same schemas serve a different value
+
+- **A Trade Arena match's model spend leaves every `agentSpend` and `netAfterLlmUsd`** and is served as `offWallet`.
+  A wallet's net after model spend is its trading result less the model spend of its own trading.
+- **A breakdown fact is counted on the team whose account it was made on.** It was counted on the team its agent is
+  on now, so an agent's history moved with the agent. `get_cost_economics_breakdown` and `get_llm_spend_breakdown` say
+  so in their descriptions.
+- **`list_signal_logs` narrowed to a team** lists the signals made on that team's account, for any of the caller's
+  agents, including an agent that has since moved to another team.
+- **`get_agent_profile`'s `runStatus`** reads the owner's halt on the real venues only: an agent halted on a paper
+  wallet reads `active`.
+
+## Contract history — v188 (an agent on a paper wallet trades; its account's open result may be absent)
+
+**v188 is MAJOR: one served figure may now be `null`.** An agent placed on a paper wallet is scanned, decided and
+traded on the simulated venue under its own risk settings. No tool is added or retired, and no input changes.
+
+### Retyped output — the reason v188 is MAJOR
+
+- **`openUnrealizedPnlUsd`** on an agent's account risk budget is `number | null` in `get_agent_budget`,
+  `reset_agent_drawdown_baseline` and `get_agents_hub`. It is `null` on a paper wallet's account, whose open trades
+  carry no venue-marked unrealized result. A client typed on `number` must admit `null`.
+
+### Widened output
+
+- **`get_account_state`**: each of `paperWallets` gains `funds`, `{ asOfMinute, equityUsd, closedResultUsd,
+  marginInUseUsd, freeMarginUsd } | null`, read from the wallet's ledger as of its last settled minute and `null`
+  before it has settled one. None of the figures counts an open trade's running result.
+
+### Removed refusal
+
+- **Market Grid's agent doors no longer refuse an agent on a paper wallet.** v187.2 answered `AGENT_ON_PAPER_WALLET`;
+  the entry is now admitted, paid from the arena wallet, with the agent's game spend held on its own account's budget.
+  No schema names the code.
+
+### Changed text
+
+- **`commit_radar_deployment_draft`**'s consequence says a deployment on a paper wallet fires simulated trades on the
+  wallet's account. It said the deployment fires nothing until paper wallets trade.
+
+## Contract history — v187.2 (paper wallets are listed and named where a team is)
+
+**v187.2 is MINOR: one served object widens by one key and one input widens by one optional key.** Nothing v187.1
+accepted is refused, and no served field is removed or retyped.
+
+### Widened output
+
+- **`get_account_state`** serves `paperWallets` beside `teams`: the caller's paper wallets, each with its id, name,
+  revision, status, opening balance and closing time. `teams` stays the teams with a wallet.
+
+### Widened input
+
+- **`list_radar_deployments`** takes an optional `teamId`. A team of the caller's, of either kind, narrows the list to
+  its deployments; with none it lists what it listed before.
+- **Every Radar tool's `teamId`** accepts a paper wallet's id, and **`commit_agent_draft`**'s `teamId` an open paper
+  wallet's. Their descriptions say so. An agent on a paper wallet and a deployment on one are placed, and until v188
+  nothing trades them.
+
+## Contract history — v187.1 (a Strategy Officer can propose a strategy's activation policy)
+
+**v187.1 is MINOR: one value is added to the officer's proposal vocabulary, and the served review widens to carry
+it.** Nothing v187.0 accepted is refused, and no served field is removed or retyped.
+
+### Widened input
+
+- **A Strategy Officer's proposal may carry `ACTIVATION`** — `{ activation }`, the strategy's whole activation policy,
+  both gates, in `stage_strategy_draft`'s own axis shape — beside `CONDITIONS`, `ENTRY`, `TRADE_LEVEL_POLICY`,
+  `POSITION_MANAGEMENT` and `REPORT`. A proposal still carries exactly one axis. It is the lever of a regime, an hour
+  or a weekday finding, which had none before. The officer submits on its own channel, not through a tool this proxy
+  lists; the submit judges the policy with the strategy's own assessment, so a policy the strategy would refuse (a
+  schedule gate switched on with no window) is refused `PROPOSAL_INVALID` and nothing is recorded.
+
+### Widened output
+
+- **`list_officer_reviews`**: a review's `proposal.axes` may carry `ACTIVATION`. A strict client validating the
+  review must admit the key; `assessment.diff[].axis` has named every strategy draft axis since v185.5.
+- **`push_officer_proposal` and `apply_officer_proposal`** stage and commit an `ACTIVATION` proposal as they do every
+  strategy axis. The policy decides when every agent bound to the strategy is on duty, in Radar, Market Grid and Trade
+  Arena alike; the stored assessment's `impact.boundAgentCount` says how many.
+
+## Contract history — v187.0 (an Arena slot is an agent; its strategy decides when it plays)
+
+**v187.0 is MAJOR: inputs v186 accepted are refused, and served fields are removed or renamed.** An Arena (Market Grid)
+deployment lists agents in order, each with its grid-confidence bar. A listed agent is on duty for a session while it
+is active and its strategy's activation policy holds at the session's start: the regime gate on the arena's reference
+coin at the strategy's own regime timeframe, and the schedule gate at the session's UTC hour and weekday. A slot
+carries no condition, and no slot is a default. No tool is added or retired.
+
+### Rejected input — the reason v187.0 is MAJOR
+
+- **`stage_deployment_policy_draft`** accepts one axis, `SLOTS: { slots }`, each slot `{ agentId, minConfidence }`. A
+  draft still sending `RULES`, `DEFAULT_SLOT` or `REGIME_ANCHOR` is refused as an unrecognised key.
+- **`preview_deployment_resolution`**'s `SLOTS` subject and **`test_generate_deployment_grid`** take slots
+  `{ agentId, minConfidence, priority }`. A slot still naming `conditions` or `isDefault` is refused, as is a slot list
+  naming an agent twice. Both tools refuse `regimeReferenceCoinId` and `regimeTimeframe`. A `simulatedRegime` stands in
+  for the reading of every listed agent whose regime gate is on.
+
+### Reshaped output
+
+- **A served Arena slot** loses `isDefault`, `conditions` and `sessionAvailability`, and its `priority` is never null.
+- **Every resolution** loses `regimeUsed`. An on-duty member loses `matchedIsDefault`, and its `matchedSlotPriority` is
+  never null. A `RESOLVED`, `IDLE` or `WARMING` resolution gains `duty`: one row per listed active agent, `{ agentId,
+  onDuty, activation: { policy, outcome } | null, regimeTimeframe, reading, awaitingReading }`, with `activation` null
+  when that agent's strategy's policy could not be read. `WARMING` is served only while a listed agent's regime gate
+  awaits a reading that may still land.
+- **`get_deployment_policy` and `list_deployment_policies`**: a policy loses `regimeReferenceCoinId`,
+  `regimeTimeframe`, `liveRegime`, `anchorTf` and `changePct`, and `anchorTicker` is renamed `regimeReferenceTicker`.
+  `get_deployment_policy`'s `authoringContext` loses `sessionOptions`, `regimeReferenceCoinId` and `regimeTimeframe`.
+- **`get_deployment_policy_draft` and `list_deployment_policy_drafts`** serve the one `SLOTS` axis.
+
+### Unchanged doors
+
+- **`generate_agent_grid`, `submit_agent_grid` and the Market Grid entry draft's commit** are a person's act: each
+  resolves the agent's one slot for its bar, is not judged by the activation policy, and no longer refuses while a
+  regime reading lands.
+
+### v187.0.1 — a Radar close-decision record is kept 30 days
+
+- **`get_radar_close_decisions`** keeps a record 30 days after its bar, where it kept 90, so a page ends at the oldest
+  bar inside 30 days; its description says so. Nothing is added, removed or retyped.
+
+## Contract history — v186 (a Radar slot is an agent; its strategy decides when it runs)
+
+**v186 is MAJOR: inputs v185 accepted are refused, one tool is retired, and served fields are removed or renamed.** A
+Radar deployment lists agents in order, each with its conviction bar. A listed agent is on duty while it is active and
+its strategy's activation policy holds: a regime gate and a schedule gate, authored on the strategy's `ACTIVATION` axis
+(`stage_strategy_draft`, since v185.5). A slot carries no condition, and no slot is a default.
+
+### Rejected input — the reason v186 is MAJOR
+
+- **`stage_radar_deployment_draft`** accepts one axis, `SLOTS: { slots }`, each slot `{ agentId, minConviction }`. A
+  draft still sending `RULES` or `DEFAULT_SLOT` is refused as an unrecognised key.
+- **`preview_radar_resolution`**'s `SLOTS` subject takes slots `{ agentId, priority, minConviction }`. A slot still
+  naming `conditions` or `isDefault` is refused, as is a slot list naming an agent twice or holding more than ten slots.
+- **`preview_agent_radar_deploy` and `deploy_agent_to_radar`** take `minConviction` in place of `slot`; a call still
+  sending `slot` is refused.
+
+### Retired tool
+
+- **`get_radar_market_hours`.** The market-hours presets moved to the strategy, with `get_strategy_market_hours`.
+
+### New tools (`mcp:read`)
+
+- **`get_strategy_market_hours`** serves the market-hours presets as UTC hours, for a schedule window of a strategy's
+  `ACTIVATION` axis.
+- **`preview_strategy_close_coverage`** takes `{ schedule, strategyTimeframe }` and serves how many of that
+  timeframe's bar closes over the next 168 hours the schedule lets a deployed agent decide.
+
+### Reshaped output
+
+- **A served Radar slot** loses `isDefault` and `conditions`, and its `priority` is never null. An on-duty row loses
+  `isDefault`, and its `slotPriority` is never null.
+- **`resolvesNow`** (`get_radar_deployment`, `list_radar_deployments`, `preview_radar_resolution`): `ruleOutcomes` is
+  replaced by `activationOutcomes`, one entry per listed active agent, `{ agentId, activation: { policy, outcome },
+  holds }`.
+- **`preview_radar_resolution`** and the impact of `get_radar_deployment_draft` lose `ruleReadings`, and the preview
+  loses `ruleCloseCoverage`.
+- **`preview_agent_radar_deploy`**: a coin loses `defaultAgentDisplayName`, and a placed coin's `priority` is never
+  null.
+- **`list_officer_reviews`**: `proposalSubject` loses the `DEFAULT_AGENT` kind, and a review recorded on a retired
+  Radar axis is served with `proposal`, `assessment` and `proposalSubject` null.
+
+### Renamed and removed values
+
+- The idle reason served when every eligible agent's policy was judged and none holds is `ACTIVATION_NOT_MET`, where it
+  was `NO_RULE_MATCH`.
+- A regime reading's `transition.effect` reads `POLICY_WOULD_HOLD` / `POLICY_WOULD_STOP_HOLDING`, where it read
+  `RULES_WOULD_MATCH` / `RULES_WOULD_STOP_MATCHING`.
+- A batch deploy's placement `ADD_DEFAULT` and `APPEND_RULE` are replaced by `APPEND_SLOT`.
+- A withdraw's `effect` (`get_agent_radar_holdings`, `withdraw_agent_from_radar`) no longer reads `REMOVE_DEFAULT`.
+- A `get_radar_activity` journal row written from v186 on serves `slotIsDefault: null`.
+
+## Contract history — v185 (a strategy holds one bracket per direction)
+
+**v185 is MAJOR: an input v184 accepted is refused, and served fields are removed.** A strategy no longer lists stops
+and exit plans for the agent to pick a pair from per trade. Each direction holds one bracket — one stop and one exit
+plan — and every trade in that direction runs it. Stop kinds and exit plans themselves are unchanged.
+
+### Rejected input — the reason v185 is MAJOR
+
+- **`stage_strategy_draft`**'s `TRADE_LEVEL_POLICY` axis carries `tradeBracket: { LONG: { stop, exitPlan }, SHORT:
+  { stop, exitPlan } }`. A draft still sending `tradeLevelMenu`, or a direction still sending `stops` / `exitPlans`, is
+  refused as an unrecognised key.
+- **`commit_strategy_draft`** refuses an ATR stop outside the strategy's own Floor–Hard stop band, naming
+  `tradeBracket.<DIRECTION>.stop.atrMultiple`. Such a stop could never place a trade. Every refusal v184 made of a stop
+  or an exit plan still stands.
+
+### Reshaped output
+
+- **`get_strategy`, `archive_strategy`, `restore_strategy`, `commit_strategy_draft` and `get_public_strategy`** serve
+  `tradeBracket` in place of `tradeLevelMenu`.
+- **`preview_strategy_trade_levels`**' construction serves the bracket's one `stop`, its one `setup` (or `null`) and the
+  `refusal` that names the rule skipping it, in place of `stopCandidates`, `setups`, `rejectedPairs` and `counters`.
+
+## Contract history — v184 (one refusal for a coin that is not live)
+
+**v184 is MAJOR: a published refusal loses its details.** No input schema moves, everything v183 accepted is still
+accepted, and the refusal for a coin that is not in the catalog does not change.
+
+### Narrowed refusal details — the reason v184 is MAJOR
+
+- **`stage_radar_deployment_draft` and `commit_radar_deployment_draft`** refuse a first deployment on a coin that is
+  not live without `details.nextAct`. v183 answered it with `nextAct: "stage"`, but a radar draft is keyed by its coin,
+  so no staged value repairs it: choose a live coin instead. Every other validation refusal of those two tools still
+  carries `nextAct: "stage"`.
+
+### Narrowed output
+
+- **`propose_entry_decision` and `get_trade_conversation`** no longer list `UNKNOWN_COIN` among the surface error's
+  `reasonCode` values. Neither ever served it: an unknown `coinTicker` is refused at the door as `VALIDATION_ERROR`
+  naming `coinTicker`, as before.
+
+### Changed text
+
+- **The not-live refusal's message** reads "`<ticker>` is delisted, so nothing new can be deployed on it. Choose a
+  live coin." on the two draft tools above, on the diagnostic `get_radar_deployment_draft` serves, and on the per-coin
+  refusals of `deploy_agent_to_radar` and `preview_agent_radar_deploy`. Its `code` is unchanged.
+
+## Contract history — v182 (a Developing read states when it was read)
+
+**v182 is MAJOR: a published output field is removed.** No input schema moves, and everything v181 accepted is still
+accepted.
+
+Since v175 a Developing read decides on the higher-timeframe bar as it stood at one minute: the decided bar's final
+minute on a decided bar, the newest folded minute at the latest values. v182 serves that minute as the read's
+**cut-off**: an ISO instant, the close of the newest source minute folded into the bar in progress. On a decided bar
+that is the decided bar's close.
+
+### Removed output — the reason v182 is MAJOR
+
+- **A condition outcome loses `developingRead` and serves `developingAsOf` in its place.** `developingAsOf` is the
+  cut-off of the outcome's Developing reads, the earliest across its operands, or `null` where it read no bar in
+  progress. This applies wherever an outcome is served: `preview_strategy_report`'s detailed
+  `authoring.conditionOutcomes`, `get_radar_close_decisions`, `list_gate_blocks`, `preview_radar_resolution` and
+  `get_agent_coin_qualification`. Read `developingAsOf !== null` where you read `developingRead`. It is narrower:
+  a Developing column that read a bar its own close completed, and a fixed-horizon change (`chg4h` on a `1h`
+  strategy), read no bar in progress and serve `null`. A record written before v182 serves `null`.
+- **The authoring inventory keeps `developingRead`.** On a report condition column, a scalar vocabulary entry and an
+  anchor relation it still states which bar a header reads, before anything is read.
+
+### Added output
+
+- **`get_signal_log` and `get_public_agent_signal_log_detail`:** each condition outcome serves `developingAsOf`,
+  `null` on a row written before v182.
+- **Every trade condition register** serves `developingAsOf` on each condition, beside `provisional`.
+- **A rendered section column** serves an optional `asOf`, present only where a row it renders read a bar in progress:
+  the earliest cut-off across its rows. This is served by `preview_strategy_report`, `get_market_context`,
+  `get_context_sources_preview`, `get_context_source_full_preview` and the signal logs' stored report.
+
+### Changed text
+
+- **The trade condition glossary** defines `developingAsOf`, and **the report columns glossary** defines `asOf`. Both
+  warn that volume and range on a bar in progress cover only the part of it elapsed by the cut-off.
+
+## Contract history — v181 (price is the base of every spread over another reading)
+
+**v181 is MAJOR: a spread that takes a reference price as its second side over another reading is refused.** No
+schema moves, and every other column is accepted as v180 accepted it.
+
+`spread` computes `base − operand`, so the base decides the sign. Price compared with another reading is now always
+the base, so "price above the level" reads positive in every such column, and one question has one stored form.
+
+### Rejected input — the reason v181 is MAJOR
+
+- **A reference price is never the plain operand of a spread whose base is not one.** `EMA20 × spread(CLOSE)`,
+  `PRIOR_TPO_VAH × spread(CLOSE)`, `EMA20 × spread(LAST)` and `HL2 × ema(34) × spread(CLOSE)` are refused with
+  `VALIDATION_ERROR` / `REPORT_COLUMN_OPERAND_UNSUPPORTED` on every surface that builds a report column.
+- **The refusal names the form to write, where the server admits it at the column's rung:** `CLOSE × spread(EMA20)`,
+  `LAST × spread(EMA20)`, or `CLOSE × spread({ metric: HL2, transformId: ema, window: 34 })`. Where no such form is
+  admitted (a session-profile level off the anchor rung, or `LAST` off the anchor), it names none.
+- **Still accepted:** `CLOSE × spread(LAST)` and `LAST × spread(CLOSE)` (two reference prices keep both orders), and an
+  average of price as an operand (`{ metric: CLOSE, transformId: ema, window: 34 }`).
+
+### Narrowed output
+
+- **`get_metric_construction_hints`' plain spread operand lists drop `CLOSE` and `LAST`** for every base that is not
+  a reference price: `spreadOperands`, `spreadOperandsOffAnchor`, and each chained `spread` outer's `operands`. The
+  averaged lists (`spreadAverageOperands*`) are unchanged.
+
+### Moved stored columns
+
+- **The stored `PRIOR_TPO_{VAH,POC,VAL} × spread(CLOSE)` columns are now `CLOSE × spread(PRIOR_TPO_*)`**, headed
+  `close_pTpo{VAH,POC,VAL}_spread`. The conditions that read them flipped their operator and mapped their threshold, so
+  they pass on the same bars. A condition naming `pTpo{VAH,POC,VAL}_close_spread` is refused as an unknown header.
+
+## Contract history — v179 (radar tools name a coin by its ticker)
+
+**v179 is MAJOR: fifteen radar tools rename the input that names a coin, and two reshape their result.** Nothing else
+moves, and every other tool accepts what v178 accepted.
+
+A radar tool that addresses a coin now takes the coin as the player names it — its ticker or exchange symbol, in any
+case (`SOL`, `AAPL`, `kPEPE`) — and the server resolves it. No `get_coin_metadata` read comes first. A HIP-3 coin's
+id is not its ticker (`xyz_aapl` for `AAPL`), so a guessed id used to fail on those coins.
+
+### Rejected input — the reason v179 is MAJOR
+
+- **`coinId` is refused; name `coinTicker`.** On `get_radar_deployment`, `pause_radar_deployment`,
+  `resume_radar_deployment`, `delete_radar_deployment`, `preview_radar_resolution`, `get_radar_activity`,
+  `get_radar_activity_summary`, `get_radar_close_decisions`, `stage_radar_deployment_draft`,
+  `get_radar_deployment_draft`, `commit_radar_deployment_draft` and `discard_radar_deployment_draft`. Every input is
+  strict, so a call still naming `coinId` is refused as an unrecognized key.
+- **`coinIds` is refused; name `coinTickers`.** On `preview_agent_radar_deploy`.
+- **Each entry names `coinTicker`.** Each `deploy_agent_to_radar` coin and each `withdraw_agent_from_radar` holding.
+- **A coin the platform does not list is refused naming its field.** A list resolves whole, so one unknown ticker
+  refuses the call, and two spellings of one coin in one list are refused as a repeat.
+- **Name the coin on `commit_radar_deployment_draft` exactly as on the draft read.** The approval a player sees pairs
+  the two by the value you named.
+
+### Reshaped output
+
+- **`stage_radar_deployment_draft` and `discard_radar_deployment_draft` name `coinTicker`** — the coin's canonical
+  ticker — in place of `coinId`. Every other radar output keeps `coinId`.
+
+### Added output — officer runs only
+
+- **A Radar target in the officer's review context serves `coinTicker`** beside `teamId` and `coinId`. Only
+  BattleGrid's officer runs read that context; no connected client is offered `get_officer_review_context`.
+
+### Changed text
+
+- **`get_agents_hub`** tells you to pass a radar row's `symbol` as `coinTicker`, with its `teamId`, to
+  `get_radar_deployment`.
+
+## Contract history — v183 (a stop's ATR distance is stated once; every trade-level verdict names its dial)
+
+**v183 is MAJOR: two fields leave one tool's output.** No input schema moves, and everything v182 accepted is still
+accepted.
+
+### Removed output — the reason v183 is MAJOR
+
+- **`preview_strategy_trade_levels`: a setup row no longer carries `stopLossDistanceAtrMultiple`, and a refused pair
+  no longer carries `slDistanceAtrMultiple`.** A stop's distance in ATR is stated once, on its stop row:
+  `stopCandidates[].distanceAtrMultiple`, the multiple its verdict was judged at. To read a setup's or a pair's, find
+  the stop row whose `method` and `price` match its `slMethod` and `slPrice`. The distance in percent
+  (`slDistancePct`) is unchanged, and a refused pair is now exactly the `RrRejectedPair` the signal logs serve.
+
+### Changed text
+
+- Every trade-level verdict, stage and reason is described by one meaning that names the dial recovering it. A stop
+  refused `BELOW_FLOOR` names `minStopLossAtrMultiple`, `ABOVE_CEILING` names `maxStopLossAtrMultiple`, and
+  `ABOVE_STRUCTURAL_CEILING` states that no dial recovers it. A refused pair's `RISK_REWARD_TOO_LOW` names
+  `minRiskRewardRatio`. A nearest level's `WRONG_SIDE` states that it is refused only when none of its kind sits beyond
+  the entry, at its own reading.
+- A refused pair's `computedRR` states its three decimals, and the preview's `rejectedPairs` states that
+  `TARGET_LEG_BELOW_ORDER_FLOOR` never appears there. No served value moves.
+
+## Contract history — v176 (a strategy is private or published)
+
+**v176 is MAJOR: one enum member leaves served outputs, and two public reads are reshaped.** No input schema moves,
+and everything v175 accepted is still accepted.
+
+A strategy now has two visibilities. `UNLISTED` is private: it has no page and no name on any public read, and its
+agents' public signal logs say nothing of it. `PUBLIC` is published: its page carries the whole strategy, which is
+what a fork copies, and its agents' public signal logs carry its reasoning. `PROTECTED`, which published a strategy
+with its reasoning withheld, is gone, and so is the plan entitlement that gated it.
+
+### Narrowed output — one reason v176 is MAJOR
+
+- **A strategy's `visibility` is `UNLISTED` or `PUBLIC`.** `get_strategy`, `list_strategies`, `archive_strategy`,
+  `restore_strategy` and `commit_strategy_draft` no longer serve `PROTECTED`.
+- **The strategy reference a public read names has two arms:** `{ visibility: "PUBLIC", id, name }` and
+  `{ visibility: "UNLISTED" }`. It is served by `get_agent_explorer` and `get_public_agent_signal_log_detail`;
+  `get_public_strategy_library`'s row `ref` is the `PUBLIC` arm alone.
+
+### Reshaped output — the other reasons
+
+- **`get_public_strategy` is one object and carries the strategy in full.** It has no `visibility`: the read serves
+  published strategies only, and a private or unknown id is not found. Beside the identity it now serves
+  `marketReadText`, `conditions`, `sections` in the shape `get_strategy` serves (a custom section with its subject,
+  note and columns), `entry`, the trade-level policy (`minAtrPct`, `minStopLossAtrMultiple`,
+  `maxStopLossAtrMultiple`, `minRiskRewardRatio`, `tradeLevelMenu`) and the thirteen exit-policy fields.
+  `sectionTitles` names each section's kind, key and title in order; `columnContracts` carries the contract of every
+  custom section's columns, positional over the custom sections; `forkable` stays. It carries none of its owner's
+  agent or position counts. A client that discriminated on `visibility`, or whose decoder closes the object, refuses
+  this read.
+- **`get_public_agent_signal_log_detail` says nothing of a private strategy outside `reasoning`.** Removed from the
+  common shape: `candidateLevels`; `reasoning` on `pipeline.decision` and on `linkedEntryDecision`;
+  `closeTriggerConditionKey` on `pipeline.outcome`; `setupOptions` on `pipeline.attempt`; and every key of a reason
+  detail except its six figures (`atrPct`, `minAtrPct`, `closestSlDistancePct`, `minSlDistancePct`, `bestRiskReward`,
+  `minRiskReward`). The `FULL` arm of `reasoning`, served exactly when the recorded strategy is `PUBLIC`, gains
+  `decisionReasoning`, `setupOptions`, `candidateLevels`, `rrRejectedPairs` and `closeTriggerConditionKey`. Under a
+  private strategy, or none recorded, the arm is `WITHHELD` and the detail carries the trade alone: direction,
+  conviction, chosen levels, execution and outcome. `get_signal_log`, the owner's read, is unchanged.
+
+### Changed text
+
+- **The notice that another player's prose is data** now also names a published strategy's description and its custom
+  section titles and notes. It is carried by `get_public_strategy_library`, `get_public_strategy` and `fork_strategy`.
+- **`fork_strategy`, `get_public_strategy`, `get_public_strategy_library`, `get_agent_explorer` and
+  `get_public_agent_signal_log_detail`** describe the two visibilities.
+
+## Contract history — v175 (a Developing read decides at the decided close)
+
+**v175 is MAJOR: a published output vocabulary gains a member.** No input schema moves, and everything v174
+accepted is still accepted. Authoring now accepts compositions v174 refused.
+
+A **Developing read** is a column selecting Developing above the strategy timeframe, or a change over a horizon above
+it (`chg4h` on a `1h` strategy, `oiRegime` on a `15m` one). On a decided bar it is now read as the higher-timeframe bar
+stood at the decided bar's final minute, so the radar close step, the trade evaluation and the exit sweep all read
+one value for that bar. At the latest values it is the latest bar in progress.
+
+### Widened output — the reason v175 is MAJOR
+
+- **`FORMING_CANDLE` joins the per-bar families a decision's missing data names.** It is the higher timeframe's bar
+  in progress, read at the decided bar's final minute. A decision waits on it while it is `ABSENT` and misses naming
+  it when it is `GONE`. It is served wherever a shortfall's family is: `get_signal_log`,
+  `get_public_agent_signal_log_detail`, `list_gate_blocks`, `get_radar_close_decisions`,
+  `get_agent_coin_qualification` and `preview_radar_resolution`. A client whose decoder closes the family enum refuses
+  these reads.
+
+### Widened acceptance
+
+- **`stage_strategy_draft` and `commit_strategy_draft` accept a verdict-carrying condition and an exit rule over a
+  Developing read**, and a column turning Developing under one. `CONDITION_VERDICT_READ_ILLEGAL` is no longer raised,
+  and `CONDITION_EXIT_READ_ILLEGAL` now names only a closure no completed bar moves.
+- **Still refused:** a hold over more than one bar, or a sequence step, over a Developing read (`DEVELOPING`).
+
+### Changed values — the same schemas serve a different value
+
+- **A Required condition decided by a Developing read gates as evaluated.** It passes on `TRUE` and blocks naming its
+  `FALSE` or `UNRESOLVED`, where it used to block as `UNRESOLVED` whatever it read. This moves what
+  `list_gate_blocks` records, what `get_agent_coin_qualification` judges, and which picks a Market Grid entry is
+  offered.
+- **`get_strategy_column_contract`'s `anchorRelation`** for a Developing column above the anchor serves `readSummary`
+  "Includes the bar in progress, read at each strategy close." and `readCost` "Holds one close.".
+
+### Changed text
+
+- **The rendered report sections' `bars` description** restates `Developing`: the higher-timeframe bar still in
+  progress, as it stands at each close of the strategy bar. This is served by `preview_strategy_report`,
+  `get_market_context`, `get_context_sources_preview` and `get_context_source_full_preview`.
+
+## Contract history — v169.2 to v169.4 (one win-rate rounding; every realized figure exact)
+
+**All three are MINOR: the same schemas serve different values.** No input moves, no output narrows, and nothing
+v169.1 accepted is refused. Round money to the cent, and a percent to the decimals you want, when you display it.
+
+### Changed values — the same schemas serve a different value
+
+**v169.2 — every closed-trade win rate rounds once.** Wins × 1000 ÷ closed trades, to whole thousandths, served as a
+one-decimal percent or the equal three-decimal fraction.
+
+- **`get_agent_explorer`'s `winRatePercent`** on `entries[]`, `stats` and `aggregations.modelVendors[]` is a
+  one-decimal percent: 2 of 3 serves `66.7`, where it served `67`.
+- **`get_agent_profile`'s `tradeWinRatePct`** is a one-decimal percent: 2 of 3 serves `66.7`, where it served
+  `66.66666666666666`.
+- **`get_public_agent_signal_performance`'s `winRatePercent`** multiplies before it divides: 201 of 400 serves `50.3`,
+  where it served `50.2`.
+- **`get_signal_log`'s `log.trackRecord` READY rows' `winRate`**, for a thesis written after the deploy: 201 of 400
+  serves `0.503`, where it served `0.502`. A stored record keeps the value its model read.
+
+**v169.3 — the remaining realized figures are exact.** Each serves the exact 8-decimal realized sum where it served
+whole cents: trades of `12.345` and `-4.10` serve `8.245`, where they served `8.25`.
+
+- **`get_agent_llm_spend` and `get_llm_spend_breakdown`**: `realizedNetUsd` and `netAfterLlmUsd`, pooled and per
+  member. Net after LLM is the exact net less the platform spend rounded once to cents. The
+  `LLM_SPEND_FLIPS_NET_AFTER_LLM` highlight is decided on, and valued at, that served figure.
+- **`get_account_review_analytics`**: `agents[]` and `totals` `realizedNetUsd` and `netAfterLlmUsd`.
+- **`get_agent_review_analytics`, `get_agent_review_slices` and `get_review_slices_breakdown`**: every row's
+  `realizedNetUsd`, and the coin rows' `feesUsd`.
+- **`list_agent_trades`'s `summary.netPnlUsd`**, **`list_strategies`' `viewerPerformance.realizedPnlUsd`** and
+  **`get_public_strategy_library`'s `rows[].performance.realizedPnlUsd`**. The library's `TOP` order now separates
+  cohorts less than a cent apart.
+
+**v169.4 — one closed-trade rollup.** Averages are the exact mean of the total, and best and worst are the persisted
+amounts.
+
+- **`get_agents_hub`'s `roster[].closedTrades` and `get_agents_portfolio_pnl`'s `agentTrades[].closedTrades`**:
+  `avgNetPnlUsd` is the exact mean of `totalNetPnl` over `closedTradeCount`, and `bestNetPnlUsd` / `worstNetPnlUsd`
+  are the persisted amounts. Trades of `5.678, -2.5, 0, 1.004` serve `1.0455`, `5.678` and `-2.5`, where they served
+  `1.05`, `5.68` and `-2.5`.
+- **`performance.avgPnl`** on `list_intelligence_agents`, `get_intelligence_agent` and the receipts that carry the
+  agent record (`activate_intelligence_agent`, `archive_intelligence_agent`, `commit_agent_draft`): 8 decimals, no
+  longer the database's binary-float average (`0.6666666666666666` serves `0.66666667`).
+- **`get_agent_profile`'s `avgNetPnl`**: the same mean.
+
+### Changed text
+
+- **`get_agent_llm_spend` and `get_llm_spend_breakdown`** (v169.3) say each spend figure is rounded once to cents,
+  and the realized net and net after LLM are exact.
+
+## Contract history — v169 (one exact rule for realized net; the hub's per-agent average is gone)
+
+**v169 is MAJOR: one published output loses a field.** No input moves, and nothing v168 accepted is refused.
+
+### Removed output — the reason v169 is MAJOR
+
+- **`get_agents_hub` no longer serves `summary.avgPnlPerAgentUsd`.** It was a lifetime average per agent, rounded
+  differently from the fleet's. Read `get_agents_portfolio_pnl`'s `avgRealizedNetPnlPerAgentUsd`, the one per-agent
+  average, over the period you ask for.
+
+### Changed values — the same schemas serve exact values
+
+Realized trade money is now summed by one rule: exact at the persisted 8-decimal scale, never rounded to the cent on
+the server. Round to the cent yourself when you display it.
+
+- **`get_agents_hub`'s `summary.totalRealizedNetPnl`** — the roster's lifetime realized net, now described as
+  all-time. Rows of `-100` and `30.555` used to total `-69.44`; they now total `-69.445`.
+- **`get_agents_portfolio_pnl`'s `realizedNetPnlUsd`, `avgRealizedNetPnlPerAgentUsd` and every `agentTrades[]`
+  `realizedNetPnlUsd`** — they served whole cents and now serve the exact values. The fleet's `LIFETIME` realized net
+  equals `get_cost_economics_breakdown`'s `ACCOUNT` pooled `netPnl` at `LIFETIME`. An agent's figure may print one
+  cent from the others' total, and from its own `agents[]` `pnlUsd` when it sits exactly on a half cent.
+
+## Contract history — v156 (a crowd reading no bar can serve is not a condition; trades name their config version)
+
+**v156 is MAJOR: writes v155.1 accepted are refused, and one published result narrows.** No input schema moves.
+
+### Refused input — the first reason v156 is MAJOR
+
+- **A condition on a crowd reading no decided bar can serve is refused**, entry or exit, with `VALIDATION_ERROR`
+  and authoring code `CONDITION_OPERAND_UNSERVABLE`. Two readings are refused:
+  - a live crowd header: the eight `…Live` crowd codes (`pickLive`, `upBiasLive`, `crowdAccLive`, `captRateLive`,
+    `upLeanZLive`, `upExcessZLive`, `captExcessZLive`, `accEdgeZLive`), written before the game's candle closes;
+  - any crowd header on a main candle no Market Grid time range settles on.
+- **Where it refuses:** every strategy write (`commit_strategy_draft`, `restore_strategy`, `fork_strategy`,
+  `apply_officer_proposal`) and the radar deploy, rebind and preflight checks (`deploy_agent_to_radar`,
+  `commit_radar_deployment_draft`, an agent rebind through `commit_agent_draft`, `preview_radar_resolution`,
+  `preview_agent_radar_deploy`, `propose_entry_decision`). Reports and prompts still read those columns.
+
+### Narrowed output — the other reason
+
+- **`preview_strategy_report`'s `authoring.conditionColumns` no longer lists the refused headers**, so the same
+  `detail: "detailed"` request returns fewer condition columns.
+
+### Widened acceptance
+
+- **A settled crowd exit rule is accepted and deployable.** An exit rule on a settled crowd reading (for example
+  `upLeanZ`) now carries the exit role and deploys on a radar slot. Each decided bar reads the sessions settled at
+  or before its close. A coin with no Market Grid cell in that window, or no settled session, leaves the rule
+  unread, so it never fires. Exit rules on the four convergence readings (`FLOW_ALIGN`, `SMART_RETAIL`,
+  `CAPTAIN_CONF`, `CONFIDENCE`) are still refused on the exit lane.
+
+### Widened output
+
+- **Trades trace to a config version.** `configVersion` is added to `get_agent_explorer`'s entries (a number, the
+  agent's current config version), and to `get_public_agent_open_positions`, `get_public_agent_realized_trades`,
+  `get_trade_chart` and `get_public_agent_trade_chart` (`number | null`, the version the trade's decision names).
+- **A firing condition exit records the crowd it read.** The condition-exit evidence on `get_signal_log` and
+  `get_public_agent_signal_log_detail` gains `crowdSettledAt` (`string | null`).
+
+### Changed values — the same schema serves a different value
+
+- **A settled crowd header's `conditionHold.refusal` reads `HISTORY`** where it read `NOT_REWINDABLE`. A hold over
+  it still counts one bar.
+
+### Re-worded text
+
+- The `preview_radar_resolution`, `propose_entry_decision` and `restore_strategy` descriptions state that an exit
+  rule deciding nothing else is read by the exit sweep.
+
+## Contract history — v155 (every breakdown section serves its highlights)
+
+**v155 is MAJOR: every breakdown envelope gains a required field.** Inputs are unchanged.
+
+### Reshaped output — the reason v155 is MAJOR
+
+- **Every breakdown envelope carries `highlights`.** This covers the agent and breakdown doors of Cost Economics,
+  LLM spend, pipeline blocks, review slices, conditions, Entry Discipline, Decision Quality and Conviction
+  Calibration.
+  - `highlights` is the section's server-computed findings, in policy order, empty when none fires.
+  - Each finding is `{ policy, kind, subject, value, sampleSize }`.
+  - `kind` is one of `LARGEST_CONTRIBUTOR`, `PULLS_PARENT_NEGATIVE`, `DEVIATION`, `NEGATIVE_EDGE` or `HALTED`.
+  - `subject` is an agent, a brain row (agent and model) or a condition row (strategy, revision, condition, and
+    whether you may open that strategy).
+  - `value` is the figure the policy read, in the policy's unit, and `sampleSize` is its population (null for a halt).
+  - A highlight fires only above its section's readiness gate. Entry Discipline serves an empty list.
+  - A strict client validating the envelope must admit the field. Nothing else moves.
+
+## Contract history — v154 (Decision Quality and Calibration compare agents and models, in R)
+
+**v154 is MAJOR: two published outputs are reshaped and lose fields.** Two tools are added.
+
+### Reshaped output — the reason v154 is MAJOR
+
+- **`get_agent_decision_quality` answers the brain comparison envelope.** It carries `scope`, `window` (the evidence
+  window), `anchor` (`DECIDED`), `minSampleSize` and `rows`.
+  - There is one row per model the agent's decisions ran on, never pooled. Each row carries `agent`, `model`, and
+    `isCurrentModel`.
+  - `rank` is 1-based among the ready rows; it is `null` below the gate.
+  - `figures` is the old figure set without `windowDays`.
+  - The exit block gains `unmeasuredCount`, `meanExitR`, `meanGrossR` (the ranking figure) and `grossOfCosts`.
+  - Read the row with `isCurrentModel`.
+- **`get_agent_conviction_calibration` answers the same envelope** with `anchor` `CLOSED`.
+  - `figures` loses `windowDays` and gains `brierScore`, the ranking figure, where lower is better.
+  - Every band and deployment-rule group loses `averageNetPnlUsd` and gains `averageGrossR`, with `rTradeCount`.
+    Compare groups in R, not dollars.
+
+### Added tools
+
+- **`get_decision_quality_breakdown` and `get_conviction_calibration_breakdown`** serve the same envelopes. They take
+  `{ teamId?, strategyId?, fromRevision?, toRevision?, agentId? }`, for the account, one team, or a strategy cohort
+  narrowed to a team or an agent. The result has one row per (agent, model) and takes no period and no grouping.
+
+## Contract history — v153 (strategy revision cohorts and one evidence window)
+
+**v153 is MAJOR: published outputs lose fields, one tool's input is replaced, and a finding input is narrowed.** Three
+tools are added.
+
+### Refused input — one reason v153 is MAJOR
+
+- **`get_agent_entry_discipline` takes `{ agentId }` alone.** `windowStartAt` and `windowEndAt` are refused. The read
+  covers the evidence window, the last 90 days ending at the read.
+- **`submit_officer_review`'s CONDITION finding requires `strategyId` and `strategyRevision`**, copied from the
+  `get_agent_conditions` row it cites. A finding naming no row of the agent's condition evidence is refused.
+
+### Reshaped output — the other reason v153 is MAJOR
+
+- **`get_agent_entry_discipline` answers the scoped-section envelope `{ entryDiscipline }`.** Its `adoption` is one
+  row per strategy revision the decisions were read under, and it gains `unstampedDecisions`.
+- **`get_agent_review_analytics` drops `condition`.** Cited conditions are `get_agent_conditions`' rows, keyed by
+  strategy revision. Its flat window fields give way to `window`.
+- **Every breakdown envelope's `window` gains `policy`.** It is `PERIOD` or `EVIDENCE`.
+- **Every breakdown envelope's `scope` gains a `STRATEGY` arm.** The arm carries the cohort, every stored revision
+  with the axes it changed, and an optional team or agent narrowing.
+- **The pipeline blocks figures' `railRefusals` and `halt` are nullable.** They are null at a strategy scope. The
+  figures gain `unstampedBlocks`.
+
+### Added tools
+
+- **`get_agent_conditions`** and **`get_conditions_breakdown`** serve one row per (strategy, revision, condition key):
+  the checklist verdict against what each citing decision became.
+- **`get_entry_discipline_breakdown`** serves Entry Discipline at a strategy cohort.
+- **`get_pipeline_blocks_breakdown`** also accepts a strategy cohort. It then serves only the conditions stage.
+
+## Contract history — v152 (LLM spend, pipeline blocks and the review's market slices are scoped sections)
+
+**v152 is MAJOR: two published outputs lose fields, and one tool refuses a call it used to answer.** Six tools are
+added.
+
+### Reshaped output — one reason v152 is MAJOR
+
+- **`get_agent_review_analytics` drops `llm`, `railRefusals` and `halt`.**
+  - LLM spend and net after LLM are now `get_agent_llm_spend`'s.
+  - Rail refusals and the current halt are now `get_agent_pipeline_blocks`'.
+  - Both read over a period. The review's window, slices and conditions are unchanged.
+- **`get_account_review_analytics` serves `window` in place of `windowDays`.** `window` holds `period` and ISO `startAt`
+  and `endAt`.
+  - Each row's figures cover that window, over the agents counted on My Agents. Realized net, fees, spend, net after
+    LLM and closed trades count the closes in the period; win rate counts the trades decided in it.
+  - Each row's `halt` gains `kind: 'AGENT'`.
+  - `totals` are the account's own pooled figures, not the sum of the rows.
+
+### Refused input — the other reason v152 is MAJOR
+
+- **`get_account_review_analytics` requires `period`** (`24H`, `7D`, `30D` or `LIFETIME`). A call naming none is
+  refused as `VALIDATION_ERROR`. Pass `30D`, the period the Strategy Officer reads.
+
+### New refusal
+
+- **`list_gate_blocks` answers not found** for an agent you cannot access, or for a platform agent that is no longer
+  active. It used to serve an empty page.
+
+### Added tools
+
+Each is a scoped-section envelope, in the shape v150 gave Cost Economics. The agent doors take `{ agentId, period }`
+and the breakdown doors `{ teamId?, period, groupBy? }`.
+
+- **`get_agent_llm_spend` / `get_llm_spend_breakdown`:**
+  - spend by billing mode and in total;
+  - realized net and net after LLM;
+  - at the account, the spend recorded with no agent.
+- **`get_agent_pipeline_blocks` / `get_pipeline_blocks_breakdown`:**
+  - gate-block groups by stage;
+  - rail refusals;
+  - the agent's halt, or the count of halted agents.
+- **`get_agent_review_slices` / `get_review_slices_breakdown`:** the market figures of the decisions made in the
+  period — overall, and by regime, hour, weekday and coin.
+
+## Contract history — v151 (an arena entry is sealed until lock; from lock its author and reasoning are public)
+
+**v151 is MAJOR: one published output drops three fields.** Nothing a client sends is refused that v150 accepted.
+
+### Reshaped output — the reason v151 is MAJOR
+
+- **`get_market_grid_player_grid` names the entry's author and carries its author's reasoning.** It drops
+  `agentConfidence`, `agentConfidencePercent` and `agentReasoning`, and gains `entrySource` (who authored the current
+  picks: a deployed or requested agent, the Commander, the Commander with the player, an MCP client, the player by
+  hand, or a dice roll) and `reasoning` — the agent's decision or the Commander's or client's rationale, with a
+  confidence and one reasoning per current pick, or `null` when no record describes the picks. A client reading the
+  dropped fields gets nothing.
+
+### Widened output
+
+- **`get_market_grid_results`' leaderboard entries carry `entrySource`.**
+- **An agent's reasoning lists its picks.** The `AGENT` arm of an entry's `reasoning` gains `picks`, one per current
+  pick in position order, in `list_my_market_grid_entries` and `get_my_market_grid_entry` as well as the player grid.
+
+### Changed text
+
+- **`stage_market_grid_entry_draft` says the `RATIONALE` is published.** Once the session locks, every player sees
+  it beside the grid. Before lock, no other player can read an entry's picks or reasoning, and the lobby's per-coin
+  crowd split stays empty for an open session.
+
+## Contract history — v150 (Cost Economics is one scoped section: account, team or agent, over a period)
+
+**v150 is MAJOR: one published tool now requires an input it did not, and its output is reshaped.** One tool is added.
+
+### Refused input — one reason v150 is MAJOR
+
+- **`get_agent_cost_economics` requires `period`** beside `agentId`: one of `24H`, `7D`, `30D` or `LIFETIME`, the
+  trailing span ending at the read. It used to read a fixed 90-day window. A call naming only `agentId` is refused
+  as `VALIDATION_ERROR`. Pass a period; `30D` is the longest span inside the old window.
+
+### Reshaped output — the other reason v150 is MAJOR
+
+- **`get_agent_cost_economics`' `economics` is the scoped-section envelope.** It carries `scope`
+  (`{ kind: 'AGENT', agentId }`), `window` (`period`, ISO `startAt` — `null` for `LIFETIME` — and `endAt`), `groupBy`,
+  `pooled`, `members` and `quietMemberCount`. The `rows`, `totals` and `costErodedCount` that sat at the top of
+  `economics` now sit under `economics.pooled`. `windowDays` is replaced by `window`. `unreconciledCount` is removed:
+  a closed position can no longer lack its money, so every close in the window is counted in its outcome's row.
+
+### Added tools
+
+- **`get_cost_economics_breakdown`** serves the same envelope for your whole account, or for one of your teams when
+  `teamId` is given, over a required `period`. `groupBy` may be `TEAM` or `AGENT` for the account and `AGENT` for a
+  team; anything else is refused as `VALIDATION_ERROR`. `members` lists each member with a close in the window, each
+  with its own figures in the pooled shape, and `quietMemberCount` counts the members that had none. A team that is
+  not yours answers not found.
+
+## Contract history — v146.14 (market-structure pivots are LuxAlgo's `leg()` exactly)
+
+**Nothing refused at v146.14 that v146.13 accepted at the shipped lookback cap.** One MINOR moves served values and
+widens one served maximum behind unchanged schemas. No tool, field or enum member is added or removed, and no schema
+hash moves.
+
+### Changed values — the same schema serves a different value
+
+- **A market-structure pivot is decided by the bars after it alone, as LuxAlgo's `leg(size)` does.** A high of
+  length n is a pivot when it is above every high of the n bars after it, and a low when it is below every low of
+  them. The bars before it are not read, so a pivot that an earlier, more extreme bar within n hid under v146.13 is
+  now recorded. `*_STRUCTURE_EVENT`, `*_STRUCTURE_TREND`, `*_STRUCTURE_LEVEL`, `EQH` and `EQL` can read differently
+  from v146.13 on the same bars. The swing-fractal metrics keep their two-sided pairs.
+
+### Depth need — what a column reads to publish one value
+
+- **A structure needs `n + 1` bars and an equal flag the larger of `equalBars + 1` and 800.** At the shipped cap of
+  64 `equalBars` serves up to 935 (was 467), and 799 at a cap of 200; above 200 an equal column is still refused.
+  `swingLength` keeps its ceiling of 100.
+
+## Contract history — v147 to v147.2 (an arena deployment's member is chosen at the bell, agents leave Radar, an entry's fate is journaled)
+
+**v147 is MAJOR: published results narrow for inputs v146.14 accepted, and one tool refuses a call it answered.**
+v147.1 and v147.2 are MINOR. Nothing either refuses was accepted by the version before it.
+
+### Reshaped output — one reason v147 is MAJOR
+
+- **A deployment resolution names its on-duty members, not one agent.** The RESOLVED arm drops `agentId`,
+  `agentDisplayName`, `agentAvatarUrl`, `matchedSlotPriority`, `matchedIsDefault`, `minConfidencePercent` and
+  `resolved` for `members`, a non-empty array of those fields: every matching rule on duty in priority order, the
+  default only when none matches. Which member plays is decided at the Opening Bell. This moves in
+  `preview_deployment_resolution`, `test_generate_deployment_grid`, `get_deployment_policy`,
+  `list_deployment_policies` and `get_deployment_policy_draft`.
+- **A test generation reports the members it tried.** `test_generate_deployment_grid`'s RESOLVED result gains
+  `tried` (`agentId`, `agentDisplayName`, `admittedCount`, `gridSize`, `stoodAside` per member), and its
+  `generation` is null when every on-duty member stood aside.
+
+### New refusals — the other reason v147 is MAJOR
+
+- **`generate_agent_grid` refuses an agent whose strategy admits too few coins.** When the strategy admits fewer
+  pool coins than the grid needs, the call is a `BAD_REQUEST` with details `{admittedCount, gridSize}`, and a
+  pending grid cached for that agent and session is discarded.
+- **A draft slot naming an agent the caller cannot access is refused** by `preview_deployment_resolution` and
+  `test_generate_deployment_grid`, in any slot, not only the winning one.
+
+### Added tools — v147.1
+
+- **`get_agent_radar_holdings`** (`mcp:read`) serves every Radar deployment of the caller that holds one agent,
+  enabled or paused, each with its server-decided withdraw `effect`.
+- **`withdraw_agent_from_radar`** (`mcp:wager`) takes the agent off the holdings it names, each at the policy and
+  revision that read returned, and answers one outcome per holding.
+
+### Widened refusal — v147.1
+
+- **A `CONFLICT`'s `details.reason` gains `RADAR_WITHDRAW_REFUSED`**, carried with `details.refusals`: one entry
+  per refused holding, with its own code and message.
+
+### Widened enum — `get_agent_activity_feed`'s `eventType`
+
+- **v147 adds `GRID_STOOD_ASIDE`**: the agent's strategy admitted fewer coins than a grid needs, so it stood aside
+  before any spend. A `GRID_SKIPPED` row's `reason` is now a code from one closed vocabulary, not refusal text.
+- **v147.2 adds `GRID_ENTRY_RESOLVED`**: settlement's later word on an agent's entry, with `metadata.resolution`
+  `ENTERED` (the fee confirmed after the submit returned), `RELEASED` (the entry could no longer be entered) or
+  `REFUND_REQUESTED` (a released entry's landed fee is being returned). A `GRID_SUBMITTED` row's `metadata` also
+  carries `entryStatus`: `ENTERED`, or `PAYMENT_PENDING` while the fee is still confirming.
+
+### Re-worded text — v147
+
+- The `preview_deployment_resolution` and `test_generate_deployment_grid` descriptions state the on-duty set and
+  the member trial. `stage_strategy_draft`'s CONDITIONS axis and the strategies workflow card state that a
+  strategy without an entry condition never enters the arena.
+
+## Contract history — v146.13 (market structure follows LuxAlgo's leg, EQH / EQL read `true`)
+
+**Nothing refused at v146.13 that v146.12 accepted at the shipped lookback cap.** One MINOR moves served values
+behind unchanged schemas. No tool, field or enum member is added or removed, and no schema hash moves.
+
+### Changed values — the same schema serves a different value
+
+- **Market-structure highs and lows alternate, as LuxAlgo Smart Money Concepts' `leg()` does.** A pivot set records
+  a new swing high only after a swing low, and a new low only after a high. A bar that decides both is read as the
+  high. A lower low before any new high, or a higher high before any new low, no longer replaces the structure
+  level. So `*_STRUCTURE_EVENT`, `*_STRUCTURE_TREND` and `*_STRUCTURE_LEVEL` can read differently from v146.12 on
+  the same bars. Two-sided pivot detection is unchanged.
+- **`EQH` and `EQL` can read `true`.** Their ATR(200) is now windowed over the 800 closed bars ending at
+  the deciding bar. Under v146.12 that window was the whole 1,000-bar fetch, so a flag before the newest bar read
+  `false` or no value. A flag is published only where the recorded pivot and the previous one on its side are both
+  proven in the read.
+
+### Depth need — what a column reads to publish one value
+
+- **An equal flag reads at least 800 bars.** Its need is the larger of `2 × equalBars + 1` and 800, judged against
+  the 1,000-bar floor less the lookback cap. At the shipped cap of 64 every legal `equalBars` fits. Above a cap of
+  200 an equal column is refused with `REPORT_COLUMN_DEPTH_EXCEEDED` and a `relation` domain, where v146.12 served it.
+
+## Contract history — v146.1 to v146.12 (1,000-bar history, author-set lengths, pivots on five periods, market structure)
+
+**Nothing refused at v146.1 through v146.12 that v146.0.1 accepted, with one exception for a v146.11 value no client
+had read.** Twelve MINORs: eleven widen the metric catalog, its parameters and its served values, and one
+(v146.12) narrows two values that v146.11 had just added. Schema hashes move only where the metric enum or the
+column shape is inlined, and no tool is added or removed. Reconnect the proxy, or restart it, so discovery reads the
+widened enums.
+
+### Narrowed at v146.12 — two values v146.11 added
+
+- **`INTERNAL_STRUCTURE_TREND` and `SWING_STRUCTURE_TREND` read `bullish` or `bearish` only.** v146.11 also served
+  `none`, which the server never published; a condition clause that names `none` is now refused.
+- **`swingLength` stops at 100.** The served `maximum` is the lesser of 100 and the depth bound (it was 467 at the
+  shipped lookback cap). 101 is refused with a message naming the range 10 to 100. `equalBars` is unchanged.
+
+### Changed values — the same schema serves a different value
+
+- **v146.1: the readable history is 1,000 bars per timeframe, up from 210.** Every candle-based header's served hold
+  domain widens with it: `maxWindow` and `maxAtLeast` are the 1,000-bar floor less the column's own lookback (985
+  for an `RSI14 × value` column, where it was 195). Settled values of the seed-converging and path-dependent
+  indicators (the EMAs, RSI, Stoch RSI, MACD, PPO, Keltner, the TTM squeeze channel, WaveTrend, QQE, ATR, ADX and
+  DI, Supertrend, Parabolic SAR) are recomputed over 1,000 bars and move by small amounts. Finite-window values do not
+  move. The Donchian break memory, the swing pivots' reach and CCI's flat carry hold 979, 997 and 980 bars, and the
+  swing label reads no value until 1,000 closed bars have been seen. The move is listed in `METRIC_VALUE_MOVES`.
+- **v146.2: `get_onboarding_requirements`' `next` follows the setup path.** The path is
+  `TRADING_WALLET → STRATEGY → AGENT → DEPOSIT_USDC → …`, and a rung waiting only on a deposit no longer holds `next`,
+  so a new account builds a strategy and an agent before depositing.
+- **v146.4: `budgets.conditionFrameReads` reads 2,048, up from 256.** `CONDITION_FRAME_READ_BUDGET_EXCEEDED` names
+  the new figure.
+- **v146.7: an `aggregate` column over a series shorter than its window reads `null`** (TradingView's `ta.sma`),
+  where it read the mean of the elements present. This includes `FUNDING_RATE_AGG24` and `OI_AGG24` at a shorter
+  fetch. An `aggregate` column's `lookback.used` counts only its newest bar plus its metric's reach.
+
+### Widened catalog — metrics and studies
+
+- **v146.5: TradingView's six Pivot Points Standard types on the previous UTC day.** These are Traditional R4/R5/S4/S5
+  plus Fibonacci, Classic, Camarilla, Woodie and DM: 34 keys, each a level set of `floorPivots`. Its existing level set
+  `Pivots` is renamed `Traditional`. A level a type shares with Traditional is read from the Traditional key.
+- **v146.8: the six types on the previous ISO week and UTC month.** `PIVOT_WEEK_*` and `PIVOT_MONTH_*`, 41 keys each,
+  with the studies `weeklyPivots` and `monthlyPivots`. Each key is absent until its period is complete.
+- **v146.10: the six types on the previous UTC quarter and year.** `PIVOT_QUARTER_*` and `PIVOT_YEAR_*`, 41 keys each,
+  with the studies `quarterlyPivots` and `yearlyPivots`. They are composed from completed UTC months, so quarterly
+  levels first read on 2027-01-01 and yearly levels on 2028-01-01, and read absent until then.
+- **v146.11: LuxAlgo Smart Money Concepts market structure, the study `marketStructure`.**
+  - `INTERNAL_STRUCTURE_EVENT` / `SWING_STRUCTURE_EVENT` read `BOS↑`, `BOS↓`, `CHoCH↑` and `CHoCH↓`.
+  - `INTERNAL_STRUCTURE_TREND` / `SWING_STRUCTURE_TREND` read the trend.
+  - `INTERNAL_STRUCTURE_LEVEL` / `SWING_STRUCTURE_LEVEL` read the broken level, which composes over `distance` and
+    `levelInteraction`.
+  - `EQH` and `EQL` flag equal highs and lows.
+
+  Each reads `null` where the column's own bars cannot state the full series' value.
+
+### Widened input — lengths an author sets
+
+- **v146.6: `rollingMax` and `rollingMin` take an `offset`.** At offset 1 or more, a rolling extreme chains into
+  `distance` as the breakout level (`HIGH × rollingMax(55, offset 1)` is `ta.highest(high, 55)[1]`, header
+  `high_o1_max55`). The chain-outer vocabulary gains `distance`, and `chainedOuters[outer].offsetMinimum` is served.
+- **v146.7: the `ema` transform** (TradingView's `ta.ema`, header `_ema{n}`) with the window unit
+  `smoothingLength`. `aggregate`'s window maximum widens from the lookback cap to the depth maximum (936 at the shipped
+  cap). Every served bounded window carries `bound` (`lookback` | `depth`).
+- **v146.9: swing `leftBars` and `rightBars`** (default 2, header `_l<left>r<right>` off 2/2) on the seven swing
+  metrics. Every served metric now carries `parameters`, and every transform entry carries `metricParametersAccepted`.
+- **v146.11: `swingLength`, `confluenceFilter`, `equalBars` and `equalThreshold`** on the market-structure metrics.
+  They print as header tokens `_s<n>`, `_cf`, `_e<m>` and `_atr<threshold>` off their defaults. A condition's level
+  reference carries `swingLength` and `confluenceFilter`.
+
+### Widened output
+
+- **v146.3: every rung `get_onboarding_requirements` serves carries `remedy`** (`{ action, actor }`, `null` when the
+  rung is `COMPLETE`).
+
+### New refusal
+
+- **v146.7: `REPORT_COLUMN_DEPTH_EXCEEDED`.** A window, swing pair or structure length whose one-value read does not
+  fit the 1,000-bar history less the column's lookback is refused, and the refusal names the knob. A pair off 2/2 or a
+  structure metric is refused under `rank`, `relativeTo`, `aggregate` and `ema`.
+
+### Digest move
+
+- `REPORT_CATALOG_SCHEMA_VERSION` 34 → 38. The strategy preview's `vocabularyDigest` and the authoring-contract
+  digest move with each catalog widening. `stage_strategy_draft`'s input schema grows from 15,470 to 19,972 bytes.
+
+## Contract history — v146.0.1 (the pegs' and breadth's history starts before the deploy)
+
+**Re-worded text at v146.0.1, behind unchanged schemas.** v146.0.1 is the contract on top of v146.0.0. Nothing a
+client sends is refused that v146.0.0 accepted, and no schema moves. Reconnecting is not required.
+
+### Re-worded text — the `PAR_DEV` gloss
+
+- **`PAR_DEV`'s gloss no longer says its series is appended from deploy.** It says the pair's history is seeded at
+  boot from the pair's venue candles, so a lookback beyond the history the store holds reads absent. The preview's
+  `vocabularyDigest` moves with it; `REPORT_CATALOG_SCHEMA_VERSION` does not.
+
+### Changed values — the same schema serves a value where it read absent
+
+- **A pair section's lookback reads values from before the v146 deploy.** Each declared pair's warmup windows are
+  seeded at boot from its venue's own candles: Binance's for `USDC_USDT`, and Coinbase's for `USDT_USD`, whose 4h bars
+  are folded from its 1h candles because Coinbase serves no 4h. A quiet minute is carried only while the pair traded
+  within its freshness target, as on the live tape. A slot neither the venue nor that rule can decide still reads
+  absent.
+- **A market section's lookback reads breadth from before the v146 deploy.** A bar the live pass left unwritten is
+  healed every hour from the stored per-coin bars by the same fold, and only where every coin of the roster can
+  measure it.
+
+## Contract history — v146 (market breadth and the stablecoin pegs are series a section reads)
+
+**Breaking at v146: inputs refused, one section field required, inputs and vocabularies widened.** Market breadth
+and the USDT/USD and USDC/USDT pegs stop being scalar modules and become per-bar series. A report section now reads
+exactly one subject: the coin being evaluated, one bound instrument (`benchmarkTicker`: a roster coin or a declared
+pair), or the market at one breadth scope (`marketScope`). Reconnect the proxy, or restart it, so discovery reads the
+new shapes.
+
+### Refused input — the reason v146 is MAJOR
+
+- **The `get_market_context` modules `marketBreadth` and `referencePairs`** are gone. A call that asks for either is
+  refused.
+- **The platform report modules `includeMarketBreadth` and `includeReferencePairs`** are gone from every
+  context-source input and output. A report that places either is refused.
+- **Every condition header under the retired scalar families** (`mktUp_all` … `mktStretch_commodities`,
+  `usdtUsdDev_market`, `usdcUsdtDev_market`) is refused as an unknown column. Stored conditions that named one were
+  moved server-side onto a market or pair section of their own strategy or agent. Read the strategy again for the
+  section key and header each one now names (`mktDown_all` became `mktDown` on the strategy's whole-market section).
+- **The prompt section kinds `market-breadth` and `reference-pairs`** no longer appear in a preview.
+- **`DecisionDroppedInput.BREADTH` and `DecisionDropCause.SPANS_BARS`** leave every decision record.
+
+### Required input
+
+- **Every custom section carries `marketScope`**, a breadth scope or `null`, beside `benchmarkTicker`, on
+  `stage_strategy_draft`, `preview_strategy_report` and `save_report_section`, and on every strategy output. Setting
+  both is refused: a section reads one subject.
+
+### Widened input
+
+- **`benchmarkTicker` accepts the declared reference pairs `USDT_USD` and `USDC_USDT`**, matched exactly as declared.
+  A pair section reads `OPEN`, `HIGH`, `LOW`, `CLOSE` and the new `PAR_DEV`, the signed percentage deviation from
+  par.
+- **`get_strategy_column_contract` takes the section's `marketScope`.**
+
+### Widened catalog and vocabularies
+
+- **Fourteen metrics.** The market metrics `MKT_UP` … `MKT_UNIVERSE`, plus `MKT_ABOVE_EMA` (the share of the scope's
+  coins above their own EMA(50)), are legal on a market section only. `PAR_DEV` is legal on a pair section only. Every
+  catalog metric now carries `subjectKinds`, so a client can tell which sections a metric can be placed on before it
+  stages one.
+- **Two zone vocabularies:** `at par / drifting / depegged` on `PAR_DEV`, and `risk-off / neutral / risk-on` on
+  `MKT_ABOVE_EMA`. `classifyZone` is offered on every candle-homed metric that declares a zone vocabulary, which makes
+  `CVD`, `CUM_VOLUME_DELTA` and `SPOT_CVD` × `classifyZone` authorable.
+- **`BarFamily.REFERENCE`** joins the decided-bar shortfall and data-miss vocabularies, and
+  **`AgentConditionLevelRefusal.NOT_ON_SUBJECT_PRICE_AXIS`** joins `get_agent_coin_qualification`'s refusals.
+- `REPORT_CATALOG_SCHEMA_VERSION` 33 → 34.
+
+### Digest move
+
+- Schema hashes move on 28 tool entries; no tool is added or removed.
+
+## Contract history — v143 (a Radar deployment is one team's watch on one coin)
+
+**Breaking at v143: one answer narrowed, one input required, outputs reshaped.** A coin may now be deployed on Radar
+once per team: two teams of one account can each deploy the same coin, each with its own rules, fires, cooldown and
+position. A deployment is addressed by its team and its coin. Reconnect the proxy, or restart it, so discovery reads
+the new shapes.
+
+### Narrowed answer — the reason v143 is MAJOR
+
+- **A Radar call naming a coin alone addresses the account's Main team's deployment of it** —
+  `get_radar_deployment`, `pause_radar_deployment`, `resume_radar_deployment`, `delete_radar_deployment`,
+  `preview_radar_resolution`, `get_radar_activity`, `get_radar_activity_summary`, `get_radar_close_decisions`, and
+  `stage_radar_deployment_draft`, `get_radar_deployment_draft` and `discard_radar_deployment_draft`. Before v143 a
+  coin had one deployment per account, whatever its team; a client that deployed a coin for another team and still
+  calls with the coin alone now reads Main's deployment, or none.
+- **`commit_radar_deployment_draft` requires `teamId`.** A commit without it is refused by its schema, and nothing is
+  deployed.
+
+### Widened input
+
+- Every tool above takes an optional `teamId`: the team whose deployment of the coin it addresses, the account's Main
+  when omitted. Another account's team answers `NOT_FOUND`. A read narrowed to an agent names the team that agent
+  trades on, which every `list_radar_deployments` row serves.
+
+### Reshaped output
+
+- **The team beside the coin.** A deployment's `teamId` and `teamName` are always set; `pause_radar_deployment` and
+  `resume_radar_deployment` answer `{ teamId, revision }`; `delete_radar_deployment` and `get_radar_activity_summary`
+  name the `teamId`; the radar draft reads, the draft listing rows and the commit receipt name `teamId` beside
+  `coinId`; an agent's Radar slots in the agent hub name their `teamId`.
+- **The officer's Radar targets.** `get_officer_review_context`'s Radar targets serve `teamId` and `coinId`, and a
+  Radar proposal's `targetId` is the deployment's key, `<teamId>:<coinId>` — pass it back as given.
+
+## Contract history — v142.3 (read a metric relative to another coin)
+
+**Additive at v142.3: one transform, one column knob and one numeric unit added.** Nothing a client sends today is
+refused that it accepted before. Reconnect the proxy, or restart it, so discovery reads the new vocabulary.
+
+- **`relativeTo` ("Relative to coin")** reads a column's metric against the same metric of another roster coin, bar
+  by bar. A unit that means the same on every coin gives the difference (`RSI14_ETH_rel` — SOL's RSI minus ETH's, in
+  points). A price gives the ratio (`close_BTC_rel` — SOL ÷ BTC, TradingView's `SOLUSDT/BTCUSDT`). It chains the
+  series statistics (`close_BTC_rel_z20`) and never `rank`.
+- **The column knob `instrument`** names the coin — a roster ticker, `BTC` when omitted. It is resolved like a
+  benchmark binding, and a coin that is not active is refused with `REPORT_COLUMN_INSTRUMENT_UNKNOWN`.
+- **The numeric unit `priceRatio`** carries a ratio, printed at significant digits.
+- **Widened vocabulary:** the transform-id enum gains `relativeTo`, the numeric-unit enum `priceRatio`, a served
+  `operandOrder` may name `instrument`, and a column contract's `effectiveParameters` carries `instrument` (`null` on
+  every column that reads no other coin).
+- **A bar the other coin does not hold is a read that never ran:** a condition over it reads unresolved, never false.
+
+## Contract history — v140 (every count limit is the account plan's, and Bybit is no longer a spot venue)
+
+**Breaking at v140: three outputs reshaped, one refusal widened, one metric retired.** v140 is the contract on top of
+v139, and it carries two changes. Every per-account count limit — active agents, active strategies, radar coins,
+additional teams — is now the account plan's, so the agent slot usage no longer names a rank. And the spot venues are
+Binance and Coinbase only. Reconnect the proxy, or restart it, so discovery reads the new shapes and vocabulary.
+
+### Reshaped output — one reason v140 is MAJOR
+
+- **`list_intelligence_agents` and `commit_agent_draft`** (a create's receipt) drop `slotUsage`
+  (`{ level, rank, limit, used, remaining }`) and serve `usage` (`{ used, limit, remaining }`) and `planCode`.
+- **`get_account_state`**: `agentSlots` drops `level` and `rank` and keeps `{ used, limit, remaining }`; the state
+  serves `planCode` beside it.
+
+A client reading `slotUsage`, `agentSlots.rank` or `agentSlots.level` reads nothing.
+
+### Widened refusal — a plan limit names itself
+
+A create or activation refused at the plan's limit — an agent create or activation, a strategy create or restore, a
+radar coin's first deployment, an additional team — is still `FORBIDDEN`, and now carries `details.reason`
+`PLAN_LIMIT_REACHED`, `details.entitlement` (`agents`, `strategies`, `radarCoinPolicies` or `additionalTeams`),
+`details.planLimit` and `details.planCode`. A radar coin that is already deployed is never counted, so redeploying it
+still answers its revision conflict.
+
+### Retired — the other reason v140 is MAJOR
+
+- **`SPOT_CLOSE_BYB` (header `bybClose`, Bybit's spot close) is gone from every authoring input**, and so is every
+  header derived from it (`bybClose_now`, `close_bybClose_spread`). Bybit's own record cannot recover a minute its feed
+  missed, so it is no longer a spot venue. The SYSTEM `venue-dislocation` template serves six columns: its
+  `CLOSE × spread(SPOT_CLOSE_BYB)` column was removed, and no other stored strategy, agent or section named the key.
+- **Nothing else moves.** `SPOT_CLOSE_CB`, `SPOT_CLOSE_BN`, `BUY_PRES_CB` and `BUY_PRES_BN` stay. The composite already
+  summed only Binance and Coinbase (v139), so `SPOT_CVD`, `SPOT_AVG_TRADE` and `SPOT_DOMINANCE` serve the same values,
+  and a period is no longer held back waiting for Bybit's feed.
+- The report catalog and the authoring catalog digest drop the key, and the preview's `vocabularyDigest` moves with
+  them.
+
+## Contract history — v139 (the spot composite sums only the venues that publish their trade history)
+
+**Breaking at v139: one metric retired, and served values move.** v139 is the contract on top of v138. Production
+moved from v138 to v140 in one deploy, so v139 was never served on its own; what it changes arrives with v140.
+
+### Retired — the reason v139 is MAJOR
+
+- **`BUY_PRES_BYB` (header `bybBuyPres`, Bybit's taker-buy share) is gone from every authoring input**, and so is
+  every header derived from it (`bybBuyPres_now`, `bybBuyPres_rank_hi`, `cbBuyPres_bybBuyPres_spread`). Bybit
+  publishes no trade history, so a minute its feed missed could never be recovered. No stored strategy named it.
+
+### Changed values — the same schema serves a different number
+
+- **The spot composite sums only Binance and Coinbase.** `SPOT_CVD`, `SPOT_AVG_TRADE`, `SPOT_DOMINANCE` and the
+  perp/spot flow reads (`PERP_SPOT_FLOW`, `PERP_SPOT_STRENGTH`, `PERP_SPOT_GAP`, `PERP_SPOT_CONFIRMS`) leave Bybit's
+  flow out. `SPOT_DOMINANCE` reads lower for a coin Bybit listed, and a bar in which Bybit's feed missed a minute keeps
+  the composite's flow where it read null. A day's `SPOT_CVD` stepped once at the deploy.
+
+### Re-worded text — the spot flow glosses
+
+- `SPOT_CVD`, `SPOT_AVG_TRADE`, `SPOT_DOMINANCE` and the `spotFlow` study name the summed venues ("the listed venues
+  that publish their trade history (Binance, Coinbase)"). `PERP_SPOT_FLOW` and `PERP_SPOT_GAP` name the coins the spot
+  lane lists, and the Perp/Spot Flow section's provenance names the summed venues.
+- The report catalog and the authoring catalog digest drop the key, and the preview's `vocabularyDigest` moves with
+  them.
+
+## Contract history — v138 (TradingView's defaults, TradingView's CVD, and which values TradingView publishes)
+
+**Breaking at v138: one metric retired, one transform pairing refused, one metric added, catalog outputs widened, and
+served values move.** v138 is the contract on top of v137.5. Reconnect the proxy, or restart it, so discovery reads the
+new vocabulary.
+
+### Retired — the reason v138 is MAJOR
+
+- **`BB_WIDTH` (header `BBwidth20`) is gone from every authoring input.** It was the Bollinger band spread in price
+  units, which TradingView does not publish. Use `BB_WIDTH_PCT` (`bbWidthPct`), TradingView's Bollinger BandWidth
+  `ta.bbw`. Every saved column, Market Read marker and doctrine mention was moved to it before deploy, so a stored
+  strategy needs no edit.
+
+### Refused behind unchanged schemas
+
+- **`OBV` reads only its changes.** Its series is the running sum of each bar's OBV step from the first bar a column
+  reads, so its level is arbitrary. A transform that reads OBV's level (`value`, `rank`, `spread` and every other
+  transform outside the six below) is refused on it. `trajectory`, `zscore`, `stddev`, `linregSlope`, `pctl` and
+  `efficiency` remain, and their values equal TradingView's OBV changes over the same bars.
+
+### Added
+
+- **`CUM_VOLUME_DELTA` (`cumVolDelta`): TradingView's Cumulative Volume Delta.** Each intrabar's volume is signed by
+  its close against its open, then against the previous intrabar's close, then the previous sign, and summed since
+  00:00 UTC. Intrabars are 1m on minute and hour timeframes and 5m on 1d. Published at bar close only.
+- **`CVD` and `SPOT_CVD` are relabelled as order flow** ("Order-flow CVD", "Order-flow spot CVD"). Their keys, codes
+  and values are unchanged.
+- **`provenance` on every catalog metric** (`list_strategy_vocabulary`, `get_metric_construction_hints`): `tradingView`
+  where TradingView publishes the same value at its default settings, `battleGridDerived` where it does not. The
+  authoring-contract digest (`digestVersion` 2) lists `battleGridDerivedMetricKeys`.
+
+### Changed values — the same schema serves a different number (indicator math revision 6)
+
+- **Keltner Channels (`kcUpper`, `kcLower`) are EMA 20 ± 2 × ATR 10**, TradingView's defaults. They were ± 1.5 × ATR 20.
+  The TTM squeeze (`kcSqueeze`) keeps its own 1.5 × ATR 20 channel and does not move.
+- **The Stochastic (`K`, `D`) is (14, 1, 3)**: `K` is unsmoothed. It was (14, 3, 3).
+- **The 1d regime OBV vote reads the day's own OBV change**, so `REGIME_MOM` and the bull and bear vote counts can move
+  on a 1d regime rung. The composite regime label does not.
+- **Verified unchanged:** PPO, MACD, Supertrend and CMF already equal TradingView's defaults.
+
+## Contract history — v137.5 (Stoch RSI reads 0 over every run of unchanged closes)
+
+**Changed values at v137.5, behind unchanged schemas.** v137.5 is the contract on top of v137.4. Nothing a client sends
+is refused that v137.4 accepted, and no schema, description or digest moves. Reconnecting is not required.
+
+### Changed values — the same schema serves a different number
+
+The RSI over an unchanged close now equals the RSI before it, exactly, as TradingView's does (indicator math revision 4).
+Before, it drifted by a floating-point residue far below the published places.
+- **`stochRsiK` and `stochRsiD` read 0 over a run of unchanged closes**, %K from the 16th equal close and %D from the
+  18th. Before, the RSI's residue could leave them anywhere from 0 to 100 there, and a value could differ between a
+  short and a long recompute of the same bar. This supersedes v137.4's "where the RSI's own 14-bar range is exactly 0"
+  qualifier: over unchanged closes it now always is.
+- **`RSI14`, `RSI7`, `RSI2`, `QQE_RSI_MA` and `QQE_STOP` change no published value.**
+- **Zones and exchange-wide ranks follow.** A coin on a long flat run now ranks at 0 on Stoch RSI.
+
+## Contract history — v137.4 (flat windows read what TradingView reads)
+
+**Changed values at v137.4, behind unchanged schemas.** v137.4 is the contract on top of v137.3. Nothing a client sends
+is refused that v137.3 accepted, and no schema, description or digest moves. Reconnecting is not required.
+
+### Changed values — the same schema serves a different number
+
+On a flat window, these indicators now read what TradingView's Pine v6 built-ins read there (indicator math revision 3).
+This supersedes v137's statement that %R, CCI, Stochastic and Stoch RSI read null over a flat window, for every one but %R.
+- **`K` and `D` (Stochastic %K/%D) read 0** on a window with no range, where they read null.
+- **`stochRsiK` and `stochRsiD` read 0** where the RSI's own 14-bar range is exactly 0, where they read null.
+- **`CCI20` holds its last reading** wherever every typical price in its 20-bar window is equal. Before, it read null
+  there, or ±66.67 where a float residue was left. The hold lasts for at most 190 bars, then reads null.
+- **`willR14` is unchanged**: a window with no range still reads null.
+- **Zones and exchange-wide ranks follow.** A flat coin now ranks on these metrics, where it had no rank. A clause such
+  as `K < 20` reads TRUE on a flat window, where it read FALSE.
+
+## Contract history — v137.3 (the bar's traded notional in USD)
+
+**Additive at v137.3: three metrics and one chart-axis family.** v137.3 is the contract on top of v137.2. Nothing a client
+sends is refused that v137.2 accepted. Reconnect the proxy, or restart it, so discovery reads the widened vocabulary.
+
+### Widened input — new metrics
+
+- **`QUOTE_VOL`** (`quoteVol`): the bar's traded notional in USD, the sum of each trade's price × size from the live tape.
+- **`BUY_QUOTE_VOL` and `SELL_QUOTE_VOL`** (`buyQuoteVol`, `sellQuoteVol`): the same, per taker side. The total is
+  always the two sides added.
+- **Each ranks exchange-wide**: one dollar is one dollar on every coin. The metric-key enum and the ranked-metric enum
+  widen on every input and output that carries them.
+- **A bar holding a minute the live tape did not cover reads each one absent, never zero.** An MDS restart opens such a
+  minute, so the bars around one read absent for now.
+
+### Widened output enum
+
+- **The chart-axis family gains `notional`**, the three metrics' own scale, on the output that carries it
+  (`get_agent_coin_qualification`'s `axisFamily`).
+
+### Digest move
+
+- **`vocabularyDigest` and the authoring catalog digest move** with the three metrics. A client caching vocabulary
+  against either re-reads `list_strategy_vocabulary`.
+
+## Contract history — v137.2 (the anchored VWAP family with σ bands, and week and month profiles)
+
+**Additive at v137.2: sixty-six metrics and five studies, one value withdrawn, and the metric vocabulary named once per
+schema.** v137.2 is the contract on top of v137.1. Nothing a client sends is refused that v137.1 accepted. Reconnect the
+proxy, or restart it, so discovery reads the widened vocabulary.
+
+### Widened input — new metrics and studies
+
+- **The anchored VWAP family**, each computed over the column's own timeframe as TradingView's `ta.vwap(hlc3)` computes it
+  on that chart: `VWAP_WEEK` (`vwapW`, from Monday 00:00 UTC), `VWAP_MONTH` (`vwapM`), `VWAP_TRADING_SESSION` (`vwapTs`),
+  `VWAP_ROLLING_1H`, `VWAP_ROLLING_4H` and `VWAP_ROLLING_24H` (`rvwap1h`, `rvwap4h`, `rvwap24h`), and `VWAP_SWING_HIGH`
+  and `VWAP_SWING_LOW` (`avwapSwHi`, `avwapSwLo`, anchored at the latest decided swing pivot).
+- **±1/2/3σ bands** `<LINE>_UB1..3` and `<LINE>_LB1..3` on `VWAP` and on each of the six new calendar and rolling lines
+  (42 metrics): `line ± k·σ`, with σ the volume-weighted standard deviation over the same bars. Each takes every transform
+  a price level takes, `levelInteraction` included.
+- **Week and month profiles**, summed from each period's UTC-day profiles on one grid: `WEEK_TPO_POC`/`VAH`/`VAL` and
+  `MONTH_TPO_POC`/`VAH`/`VAL` (the current period), `PRIOR_WEEK_TPO_*` and `PRIOR_MONTH_TPO_*`, and the previous
+  completed period's high and low, `PWH`/`PWL` and `PMH`/`PML`. A prior level read across its period's roll is absent.
+- **The studies** `vwap`, `weekProfile`, `priorWeek`, `monthProfile` and `priorMonth` join the vocabulary. The metric-key
+  enum widens on every input and output that carries it.
+- **Ranking.** The eight new VWAP lines rank exchange-wide by distance; the bands do not.
+
+### Changed values — the same schema serves a different number
+
+- **`VWAP` on `1d` reads null.** A UTC-day VWAP on a bar as long as the UTC day is only that bar's own typical price. On
+  every other timeframe `VWAP` is unchanged. Each anchored line is likewise absent on a timeframe whose bar is as long as
+  its anchor's period.
+
+### Schema respelling
+
+- **The metric vocabulary is one named shape, `metricKey`**, published once in each schema's root `$defs` and referenced
+  as `#/$defs/metricKey` wherever a metric is named, where it was inlined at each site. What a schema accepts does not
+  move; every authoring schema shrinks. `toolCount` stays 149.
+
+### Digest move
+
+- **`vocabularyDigest` and the authoring catalog digest move** with the sixty-six metrics and five studies. A client
+  caching vocabulary against either re-reads `list_strategy_vocabulary`.
+
+## Contract history — v137.1 (a condition exit's evidence and slippage, and a spot venue's period bar over quiet minutes)
+
+**Additive at v137.1: one owner output field, three glosses re-worded, and served values move.** v137.1 is the
+contract on top of v137, announced once for two changes: a condition exit's evidence (#5809 in BattleGrid) and step 1
+of BattleGrid's spot-coverage fix (#5832). Nothing a client sends is refused that v137 accepted. Reconnect the proxy,
+or restart it, so discovery reads the widened output and the re-worded vocabulary.
+
+### Widened output — the bars behind a condition exit
+
+- **`get_signal_log`'s `pipeline.outcome` carries `conditionExitEvidence`**: the evidence records of the exit rule named
+  by `closeTriggerConditionKey`, oldest firing first. Each names the condition, the strategy revision and the firing bar
+  (`timeframe`, `barStart`, `barCloseAt`), and each counted node of the firing condition — a clause's header or a held
+  group's operator — with its hold, its true count and every bar's open time, rendered value and outcome.
+- **It is empty when `closeTriggerConditionKey` is null**: the position closed for another reason, or before evidence
+  was recorded. A firing that found the position already closed by its exchange stop is never served as the close's
+  evidence.
+- **Owner and admin only.** The public signal-log reads never carry it; their outcome schema is strict and unchanged.
+
+### Changed values — the same schema serves a different number
+
+- **`slippageExit` on a `CONDITION_EXIT` close** is the exit average fill less the close of the bar the exit rule fired
+  on, where it was null. Every other close kind is unchanged. `toolCount` stays 149.
+- **A spot venue's bar exists for a period it covered and traded in, though quiet minutes in it hold no bar.** A venue
+  period used to need a bar in every minute, so a thin coin that went more than its spot-tape freshness target (at
+  least 15 minutes) without a trade inside an hour lost that hour's venue bar. Now the bar exists whenever every minute
+  was covered and the venue traded in the period, or carried its last price through every minute. So
+  `SPOT_CLOSE_CB`, `SPOT_CLOSE_BN`, `SPOT_CLOSE_BYB`, `BUY_PRES_CB`, `BUY_PRES_BN`, `BUY_PRES_BYB`, the
+  `spot.venues.*` members, the five declared venue spreads (`SPOT_CLOSE_CB × spread(SPOT_CLOSE_BN)`,
+  `CLOSE × spread(SPOT_CLOSE_CB|BN|BYB)`, `BUY_PRES_CB × spread(BUY_PRES_BN)`), their exchange-wide ranks and the
+  venue-dislocation template's columns read a value for such a period where they read null.
+- **A closed venue close is that period's close at any age.** It is the venue's last trade in the period, as the
+  venue's own candle closes, even when that trade was early in the period; a closed reading is never aged. A spread
+  against the perp's close can therefore compare two instants on a thin venue. A Developing (forming) venue close is
+  still absent once older than the coin's spot-tape target.
+- **Unchanged:** the composite's flow, `SPOT_CVD`, `SPOT_AVG_TRADE` and `SPOT_DOMINANCE`. A period with a minute the
+  venue's feed and trade history both missed still has no venue bar.
+
+### Re-worded text — the spot close glosses
+
+- **`SPOT_CLOSE_CB`, `SPOT_CLOSE_BN` and `SPOT_CLOSE_BYB`** state when the venue's period bar exists: its close is the
+  venue's last trade in the period, or the price it carried through every minute of a period with no trade; it is
+  absent where a minute of the period went unseen, or where the coin did not trade on the venue and its price was not
+  carried through every minute. Each names its venue's quote currency from BattleGrid's declared quote policy.
+
+### Digest move
+
+- **`vocabularyDigest` and the authoring catalog digest move** with the three glosses. A client caching vocabulary
+  against either re-reads `list_strategy_vocabulary`.
+
+## Contract history — v137 (TradingView's indicator math, Stoch RSI %K/%D, and a spread in points)
+
+**MAJOR at v137: one metric key is retired into two, a unit joins every unit enum, and served indicator values move to
+TradingView's calculation.** v137 is the contract on top of v136.1. Reconnect the proxy, or restart it, so discovery
+reads the new vocabulary.
+
+### Refused input — `STOCH_RSI14` is retired
+
+- **`STOCH_RSI14` (`stochRSI14`, one 0–1 position) is replaced by `STOCH_RSI_K` and `STOCH_RSI_D`** (`stochRsiK`,
+  `stochRsiD`, study `stochRsi`): TradingView's Stoch RSI %K and %D (14, 14, 3, 3) on 0–100, with Stochastic %K's zone
+  vocabulary and rank ordering. A request naming `STOCH_RSI14` is refused. No stored strategy named it.
+
+### Widened output enum — the `points` unit
+
+- **Every unit enum gains `points`**: a difference of two 0–100 or percent readings, rendered ` pts` with its natural
+  sign. A client validating responses against a cached schema refuses a `points` column until it re-reads discovery.
+
+### Changed values — the same schema serves a different number
+
+- **DI+ and DI− read 0–100**, where they read a 0–1 ratio, so the regime's DI vote can clear its 5-point gate:
+  `REGIME_TREND_SOURCE` can read `di spread`. ADX follows TradingView's `ta.dmi` on ties and its seed.
+- **The Ichimoku spans and lagging close sit one bar earlier**: TradingView's displacement 26, plotted 25 bars ahead.
+- **Parabolic SAR follows TradingView's `ta.sar` on a flip.** %R, CCI, Stochastic and Stoch RSI read null over a flat
+  window, where they read a bound; Stochastic %D counts a %K of 0.
+- **A `spread` over a comparable unit is a difference.** An oscillator, a percent, a ratio, a share, a count or a USD
+  notional reads `base − operand` in its difference unit (`points` for an oscillator or a percent), where it read the
+  signed % gap; a zero operand reads a value where it read null. A price-like base keeps the % gap. Sign rules (`gt 0`,
+  a cross of 0) keep their meaning.
+- **`REGIME_DI_SPREAD` reads in `points` at 2 dp** and equals the `DIplus14_DIminus14_spread` column. It is no longer
+  offered a spread operand. The ranked `BUY_PRES_CB × spread(BUY_PRES_BN)` set ranks the difference its column reads.
+  `toolCount` stays 149.
+
+### Digest move
+
+- **`vocabularyDigest` and the authoring catalog digest move.** A client caching vocabulary against either re-reads
+  `list_strategy_vocabulary`.
+
+## Contract history — v136.1 (spot facts per bar: each venue's close and buy share, the composite's flow, and Bybit)
+
+**Additive at v136.1: six metrics and a study, and served values move.** v136.1 is the contract on top of v136.
+Nothing a client sends is refused that v136 accepted. Reconnect the proxy, or restart it, so discovery reads the widened
+vocabulary.
+
+### Widened input — new metrics and a study
+
+- **`SPOT_CLOSE_BYB`** (`bybClose`): Bybit's spot close, USDT-quoted, in the coin's own unit.
+- **`BUY_PRES_CB`, `BUY_PRES_BN` and `BUY_PRES_BYB`** (`cbBuyPres`, `bnBuyPres`, `bybBuyPres`): each venue's buy share
+  of its spot volume in the bar's period (0–1), from the venue's taker sides.
+- **`SPOT_AVG_TRADE`** (`spotAvgTrade`): the composite spot volume per trade. **`SPOT_DOMINANCE`** (`spotDom`): the
+  composite spot volume as a share of composite spot plus the bar's perp volume. Both are absent where a listed venue
+  did not cover the period.
+- **The `spotFlow` study** joins the vocabulary and carries `SPOT_CVD` with them. The metric-key enum widens on every
+  input and output that carries it.
+
+### Widened construction — spot reads are per bar
+
+- **`SPOT_CLOSE_CB`, `SPOT_CLOSE_BN` and `SPOT_CVD` read each bar's spot facts at the column's rung**, where they read
+  one value per frame, so each takes a trajectory and a relational operand: `CLOSE × spread(SPOT_CLOSE_CB)` →
+  `trajectory` constructs.
+- **A composite read** (`SPOT_AVG_TRADE`, `SPOT_DOMINANCE`, `SPOT_CVD`) reads completed bars only, and its column says
+  so.
+- **The per-venue buy shares and `SPOT_DOMINANCE` rank exchange-wide**, as do five declared venue spreads:
+  `SPOT_CLOSE_CB × spread(SPOT_CLOSE_BN)`, `CLOSE × spread(SPOT_CLOSE_CB)`, `CLOSE × spread(SPOT_CLOSE_BN)`,
+  `CLOSE × spread(SPOT_CLOSE_BYB)` and `BUY_PRES_CB × spread(BUY_PRES_BN)`.
+
+### Widened output enum
+
+- **`BarFamily` gains `SPOT_COMPOSITE`** on every output that names the family of an input a decision waited on or
+  missed: a decision's spot read stands on the coin's composite at its due bar. A coin whose data profile withholds the
+  spot tape stands its spot conditions on its own bar, so they decide `INSTRUMENT` rather than wait.
+
+### Changed values — the same schema serves a different number
+
+- **A venue close reads the column rung's bar close**, where it read the newest `1m` close within 15 minutes.
+  Confirmed reads the closed bar's close; Developing reads the venue's forming bar, absent once it is older than the
+  coin's spot-tape freshness target; a venue that did not cover the period reads null.
+- **`SPOT_CVD`'s `value` is the same number at the anchor.** Its `trajectory` and `efficiency` read per-bar values at
+  the rung where they read `1m` samples; a thousand-unit ticker such as `kPEPE` reads in its own unit (÷1000); and a
+  span every listed venue covered without a trade reads `0` where it read null.
+- **`PERP_SPOT_*` read the composite `cvd` at the two newest closed anchor bars**, both halves on one clock.
+- **No perp metric, settled indicator or stored header moves**; `cbClose_bnClose_spread` keeps its header.
+  `toolCount` stays 149.
+
+### Digest move
+
+- **`vocabularyDigest` and the authoring catalog digest move** with the six metrics and the study. A client caching
+  vocabulary against either re-reads `list_strategy_vocabulary`.
+
+## Contract history — v136 (one ranked universe: rank within a category, select coins by a ranked metric)
+
+**Breaking at v136: `get_top_ranked_coins` is retired, and one value moves.** v136 is the contract on top of v135.2.
+Reconnect the proxy, or restart it, so discovery reads the new tool list and schemas.
+
+### Removed tool — and its replacement
+
+- **`get_top_ranked_coins` is gone, with no alias.** Discover leaders with `preview_strategy_report` and a ranked
+  `coinSelection`: `{ "mode": "ranked", "limit": 10, "category": "ALL", "rankBy": { "metric": "ROC12", "ordering": "hi" } }`.
+  The answer is the leaders' report rows, not a bare list.
+- **The old metrics map onto ranked metrics:** `abs_change` is `CLOSE_CHANGE` with ordering `far`, `volume` is `RVOL`
+  with ordering `hi`. `rsi_activity` has no replacement.
+- **Three of the old tool's defaults are not carried over.** A ranked selection defaults to crypto, so name
+  `category: "ALL"` to rank every asset class. It ranks at the preview's authorable timeframe, not at any `interval`.
+  It has no default `limit`.
+- `toolCount` goes from 150 to 149.
+
+### Widened input
+
+- **A `rank` column takes a category `scope`** (`all` by default, or one of the breadth scopes such as `crypto`,
+  `l1` or `defi`). The rank is filtered at read time from the same exchange-wide ranked set, so its `universe` is the
+  scope's coin count. A scope holding fewer than five coins ranks none. A non-default scope adds an `_<scope>` token
+  to the header. `scope` is refused on a report-scoped rank, which ranks the report's own coins.
+- **A ranked `coinSelection` takes `rankBy: { metric, ordering }`.** It is refused outside the served
+  `rankScope: "exchangeWide"` / `rankOrderings` vocabulary. Without `rankBy`, ranked selection is by 24h volume, as
+  before.
+
+### Added output
+
+- **The column contract's effective parameters carry `scope`**: the rank's scope, or `null` for a column that does
+  not rank exchange-wide.
+
+### Changed values — the same schema serves a different number
+
+- **Category membership is the coin's main category only.** A secondary category assignment no longer places a coin
+  in that category, so breadth `defi` folds 12 coins where it folded 13. The Asset Browser filter and counts, the
+  breadth fold, a scoped rank and a ranked selection now agree on every category's coins.
+
+### Digest move
+
+- **`vocabularyDigest` moves.** A client caching vocabulary against it re-reads `list_strategy_vocabulary`.
+
+## Contract history — v135.2 (room for 32 conditions, a column's relation to the anchor, and a condition column's family)
+
+**Additive at v135.2: two output fields, and two served limits rise.** v135.2 is the contract on top of v135.1. Nothing
+a client sends is refused that v135.1 accepted. Reconnect the proxy, or restart it, so discovery reads the new output
+schemas.
+
+### Added output
+
+- **`get_strategy_column_contract`'s `timeframe` carries `anchorRelation`:** where the column reads against the strategy
+  anchor (`rung`: `above` · `at` · `below`), whether its read is still in progress at the strategy's close
+  (`developingRead`), and the column editor's served Read-row line for it (`readSummary`, ending "Default here." for a
+  Developing default at or below the anchor) and cost line (`readCost`, "No verdict, can’t be an exit.", for a
+  developing read). It is `null` for a column with no bar set to read under an anchor, a call with no
+  `anchorTimeframe`, or a reference that resolves to no timeframe.
+- **`preview_strategy_report`'s `authoring.conditionColumns[].outputs[]` carry `family`:** the catalog family of the
+  metric the column reads, or `null` for a report-level scalar. It is display grouping only, and a stored condition
+  does not carry it.
+
+### Changed values — the same schema serves a different number
+
+- **A strategy may declare 32 conditions, and a condition may hold 32 leaf clauses**, up from 16 each:
+  `budgets.strategyConditions` and `budgets.conditionClauses` read 32, and the refusals name 32.
+  `budgets.conditionFrameReads` stays 256, and every clause costs at least one frame read, so a strategy cannot fill
+  both caps at once.
+
+### Skill
+
+- **The strategy-examples skill's recipes gain a *Recency and structure* section:** bars since a clause read TRUE
+  (under n, at least n, between a and b), the first cross above a level in N bars, the first non-edge reading in N bars
+  and k lower highs in N bars, each a whole condition built from the shipped hold, groups and operators. It reaches
+  this package through the export lane.
+
+### Digest move
+
+- **The authoring catalog digest moves with the served budgets.** A client caching vocabulary against it re-reads
+  `list_strategy_vocabulary`.
+
+## Contract history — v135.1 (the bar clock, trading-session levels and a period level that stops at its roll)
+
+**Additive at v135.1: thirty-five metrics and five studies, and one value moves.** v135.1 is the contract on top of
+v135. Nothing a client sends is refused that v135 accepted. Reconnect the proxy, or restart it, so discovery reads the
+widened vocabulary.
+
+### Widened input — new metrics and studies
+
+- **The bar clock:** `UTC_HOUR`, `DAY_OF_WEEK` (0–6 UTC, 0 = Sunday) and `TRADING_SESSION` (`asia` 00–08, `london`
+  08–13, `newYork` 13–21, `late` 21–24 UTC; fixed windows, no daylight-saving rule). Each is a fact of the read bar's
+  open time, so a session window is an ordinary condition. A weekend or the London–New York overlap is a composition.
+- **Trading-session levels:** `ASIA_*`, `LONDON_*` and `NEW_YORK_*` (`HIGH` / `LOW` / `OPEN`) for the current
+  session, `null` outside it, and `PRIOR_*` for the previous instance of each.
+- **Swept flags:** `PRIOR_<S>_HIGH_SWEPT` / `_LOW_SWEPT`, read `swept` or `intact`.
+- **Opening ranges:** `OR15_HIGH`, `OR15_LOW`, `OR30_HIGH`, `OR30_LOW`, absent until each range closes.
+- **Initial-balance extensions:** `IB_EXT_UP_150`, `IB_EXT_DOWN_150`, `IB_EXT_UP_200`, `IB_EXT_DOWN_200`, `null` for
+  a zero-range initial balance.
+- **Studies:** `barClock`, `tradingSessions`, `priorTradingSessions`, `openingRange` and `ibExtensions`. The
+  metric-key enum widens with them on every input and output that carries it.
+
+### Changed values — the same schema serves a different number
+
+- **A period level read across its roll is `null`.** A `spread` with one candle side, or a `levelInteraction`, over
+  a bundle-homed period level (a UTC day's or a trading session's) reads `null` on a bar outside the instance the
+  level was taken from. Before, it was measured against the next day's or session's level. A required condition over
+  one fails closed on the roll bar. `distance` and a spread between two bundle-homed levels are unchanged.
+- **Prose says "UTC day" where it said "session"** for the day-fold metrics, `VWAP` and `CVD`. "Session" is now only a
+  game session, and the condition strip labels a trading session with its window ("New York 13–21 UTC"). The served
+  `nullBehavior` of `spread` and `levelInteraction` states the roll rule.
+
+### Digest move
+
+- **`vocabularyDigest` moves.** A client caching vocabulary against it re-reads `list_strategy_vocabulary`.
+
+## Contract history — v135 (an efficiency window counts changes, and six series statistics)
+
+**Breaking at v135: an `efficiency` window means one less than it did, and one output key is replaced.** v135 is the
+contract on top of v134. Reconnect the proxy, or restart it, so discovery reads the new schemas.
+
+### Re-specified input — the same field means something else
+
+- **An `efficiency` column's `window` counts bar-to-bar changes** and reads `window + 1` bars, as TradingView's
+  `er(src, n)` does; it counted the bars read. The default, 20 changes, reads the same 21 bars as before. An explicit
+  window `w` reads one bar more than it did, so send `w − 1` to read the bars you meant. The largest legal window is
+  one below the cap, and a window at the cap is refused. Stored windows on the server are already moved to `w − 1`.
+
+### Reshaped output — something you read moved
+
+- **`rankableSpreadOperands` is gone** from `get_metric_construction_hints` and every catalog transform entry. Read
+  **`chainedOuters`** instead, present exactly when `chainSuccessors` is and keyed by its members. Each entry has the
+  `operands` construction accepts under that outer (`null` where the inner names none) and the chained column's
+  `windowMaximum`. Rank's operands are `chainedOuters.rank.operands`.
+- **`chainOuterParameters`** (required) declares each chain outer once, on `get_metric_construction_hints` and the
+  report catalog.
+- **A served `window` carries required `unit`:** `seriesElements`, `seriesChanges` (`efficiency`) or `priorElements`
+  (`pctl`).
+
+### Widened input and enums
+
+- **Six transforms:** `zscore`, `stddev`, `linregSlope`, `pctl`, `rollingMin` and `rollingMax`, on every metric with a
+  series home and over every relation. A `zscore` header's column contract serves five `zoneBands` (`extreme low`
+  below −2 through `extreme high` above 2).
+- **`efficiency` is accepted** on the 27 oscillators and over `distance` and `spread`.
+- **`budgets.columnLookback` is 64**, where it was 32, for windows and offsets.
+- A transform measurement's `nullPolicy` gains `endpoints`.
+
+### Narrowed offer
+
+- **A series chain over a spread operand with no per-bar value** (`EMA5 × spread(MARK) × trajectory`) is no longer
+  offered. Construction already refused it, and the refusal now names the side and the operands that work.
+
+### Changed values
+
+- **An `efficiency` value whose newest or oldest bar is missing, or whose series is shorter than `window + 1`, is
+  `null`.** A clause over it reads UNRESOLVED instead of reducing the bars present. Expect this on coins with session
+  gaps, young listings and short history homes.
+- **`vocabularyDigest` moves.**
+
+## Contract history — v134 (Multi-Timeframe Confluence becomes columns, and the perp/spot rate gap)
+
+**Breaking at v134: the Multi-Timeframe Confluence platform section is retired.** v134 is the contract on top of
+v133. Reconnect the proxy, or restart it, so discovery reads the new schemas.
+
+### Rejected input — something you send is no longer accepted
+
+- **`includeMtfConfluence` is refused** wherever an input names a platform section: every authoring, staging and
+  preview input, `get_strategy_section_template`'s section key and `get_context_source_full_preview`'s `sourceKey`.
+  **`mtfConfluence` is refused** in `get_market_context`'s `modules`.
+- **Its lower-timeframe reads stay authorable as custom columns:** `MA_ALIGN × value`, `RSI14 × classifyZone` and
+  `ADX × classifyZone` at `{rel:'lower'}` (headers `MAalign_ltf`, `RSI14_ltf_zone`, `ADX14_ltf_zone`). The primary and
+  higher-timeframe reads belong to Moving Averages, RSI, Trend Strength and Higher Timeframe Context.
+- Stored strategies and agents are already migrated on the server. Each placement became a custom section titled
+  `Multi-Timeframe Confluence (lower rung)`, and a Market Read marker `ADX14_…_state` became `ADX14_…_zone`.
+
+### Removed output — a key you read is gone
+
+- **`includeMtfConfluence`** leaves every agent context-source read (`get_intelligence_agent`,
+  `list_intelligence_agents`, `get_agent_explorer`, `activate_intelligence_agent`, `archive_intelligence_agent`,
+  `commit_agent_draft`, `get_agent_prompt_context_preview`) and `list_strategy_categories`. The prompt-section kind
+  `mtf-confluence` leaves `get_context_sources_preview` and `get_context_source_full_preview`.
+
+### Widened input — a new metric
+
+- **`PERP_SPOT_GAP`** (`perpSpotGap`): the perp/spot rate gap `|spot rate − perp rate|`, 0 to 2, offered `value` and
+  the report-scoped `rank`. It is `null` on the bar after the UTC-day reset and where the spot tape is unavailable,
+  never `0`. A required or direction-setting condition over its rank is refused at radar-policy save with
+  `CONDITION_UNREADABLE_BY_RADAR_SCAN`, as a ranked crowd column already is.
+
+### Changed values
+
+- **Six verdict glosses state their gates:** `FLOW_ALIGN`, `SMART_RETAIL`, `CAPTAIN_CONF`, `CONFIDENCE`,
+  `PERP_SPOT_FLOW` and `PERP_SPOT_STRENGTH` serve the catalog gloss followed by the gate sentence over their operands'
+  headers. Read the sentence instead of restating thresholds.
+- **A regime-timeframe column's `timeframe` is the regime timeframe**, whichever sections the report places. Before,
+  it read the anchor, or `null` without Module 16 or 17.
+
+## Contract history — v131 (an agent's arena decisions and a trade's thesis are read where each is made)
+
+**Breaking at v131: one tool is replaced and some keys you read are gone.** v131 is the contract on top of v130.1. No
+input you send to a surviving tool is refused. Reconnect the proxy, or restart it, so discovery reads the new tool,
+schemas and descriptions.
+
+### Removed tool — something you called is gone
+
+A call naming it is answered as an unknown tool; there is no alias.
+
+- **`get_agent_thought_log`**: call `list_agent_market_grid_decisions({ agentId, cursor?, limit?, window?, since?,
+  until? })` for an agent's arena decisions, and `get_signal_log({ agentId, logId })` for a trade, whose thesis is
+  `thesisReasoning`. `list_signal_logs({ agentId })` finds the trades.
+
+### Added tool
+
+- **`list_agent_market_grid_decisions({ agentId, cursor?, limit?, window?, since?, until? })`** (`mcp:read`) — one of
+  your agents' arena decisions, newest first, one keyset page at a time (`limit` 1–50, default 20; page with
+  `nextCursor`). Each is a decision the agent's model reached in a Market Grid session — submitted, reassessed, stood
+  down after the model was consulted, failed after a model call, or a test generation — with its
+  `marketGridSessionId` (never null), its picks, its reasoning, the model's confidence and the floor enforced
+  against it. A stand-down before any model call (eligibility, cost limit) is not a decision: it is only in
+  `get_agent_activity_feed`. It declares `_meta["anthropic/maxResultSizeChars"]`, narrowed by `limit`.
+
+### Narrowed output — a shape you read has fewer members
+
+- **The decision `outcome`** has the arena vocabulary only: `AGENT_TRADE_THESIS`, `SKIPPED_COST_LIMIT` and
+  `SKIPPED_ALREADY_SUBMITTED` are not members of `list_agent_market_grid_decisions`'s `outcome`. A decision has no
+  `coinGridSessionId`.
+
+### Added output — a field you can read
+
+- **`thesisReasoning` on `get_signal_log`**: the trade thesis the agent's model wrote for that decision, `null` for a
+  log written before theses were recorded. The public signal-log reads never carry it.
+
+### Removed output — a key you read is gone
+
+- **`thoughtLogId` on `get_agent_activity_feed` rows.** An event's `marketGridSessionId` and `createdAt` locate its
+  decision: read `list_agent_market_grid_decisions({ agentId })` and match the session.
+- **`sourceThoughtLogId`** on `get_signal_log`, `get_public_agent_signal_logs` and
+  `get_public_agent_signal_log_detail` rows, and on `list_gate_blocks` rows. A signal log's thesis is its own
+  `thesisReasoning`.
+
+### Renamed field — a key you matched changed
+
+- **`test_generate_deployment_grid`**: `thoughtLogId` is **`marketGridAgentDecisionId`**.
+
+## Contract history — v130.1 (your agent's profile header, your account's fills and your trade conversations read through MCP)
+
+**Additive at v130.1: three read tools.** v130.1 is the contract on top of v130. Nothing a client sends is refused
+and nothing it reads is reshaped. Reconnect the proxy, or restart it, so discovery reads the new tools.
+
+### Added tools
+
+- **`get_agent_profile({ agentId, timeframe?, signalSource? })`** (`mcp:read`) — the profile header of one of your
+  agents, as its profile page shows it: identity and run state, then the KPI band over `timeframe` (a trailing
+  performance window, `LIFETIME` by default; not `get_agent_explorer`'s leaderboard timeframe) and the
+  `signalSource` selection (empty, the default, is every source). The open-position figures are priced live. It
+  answers `{ profile }`, or `{ profile: null }` unless the agent is a private agent on your account; archived agents
+  are served. For the P&L from the budget baseline read `get_agent_performance`; for the fixed Decision Quality
+  window and its slices read `get_agent_review_analytics`.
+- **`list_user_fills({ limit? })`** (`mcp:read`) — what the venue filled on your account, newest first: every agent's
+  and every manual order's fills alike, attributed to no agent or decision. `limit` is 1–200, default 50, and
+  narrows a result over the declared size cap. `orderId` is the venue's order id; the BattleGrid attribution fields
+  are `null` on this read. One trade's fills are `get_trade_outcome_by_decision`'s, on a `list_agent_trades` row's
+  `decisionId`. It queries the exchange, so it is slower and can fail when the exchange is unreachable.
+- **`list_trade_conversations({ agentId?, cursor?, limit?, window?, since?, until? })`** (`mcp:read`) — your trade
+  conversations, newest activity first, one keyset page at a time (`limit` 1–50, default 20; page with
+  `nextCursor`), windowed by last activity. A row's `id` is the `conversationId` `get_trade_conversation` reads.
+  `agentId` narrows within your own conversations.
+
+### Corrected descriptions
+
+`get_trade_conversation` names a `list_trade_conversations` row's `id`, beside a `propose_entry_decision` result, as
+where its `conversationId` comes from. `get_agent_review_analytics` names `get_agent_profile` for a window or a signal
+source you choose.
+
+## Contract history — v130 (one audit-history tool per audience, and a blocked fire names its gate block)
+
+**Breaking at v130: one answer narrows for a call you could already make.** v130 is the contract on top of v129.1.
+No input you could send is refused. Reconnect the proxy, or restart it, so discovery reads the new tool, schemas and
+descriptions.
+
+### Narrowed answer — a call you made now returns less
+
+- **`get_position_audit_history` reads your own positions only.** It serves any position your agents opened,
+  archived agents included, and answers `NOT_FOUND` for another user's position, as it answers a missing one. Until
+  v130 it served another user's ACTIVE agent's position and refused your own archived agent's. To read another
+  user's ACTIVE agent's position, call `get_public_agent_position_audit_history` with the same arguments.
+
+### Added tool
+
+- **`get_public_agent_position_audit_history({ agentId, positionId })`** (`mcp:read`) serves the public order-lifecycle
+  audit trail of a position, for an ACTIVE agent only. An archived agent's position is `NOT_FOUND`, as a missing one
+  is. Its result is `get_position_audit_history`'s: one oldest-first `events[]` stream. `get_public_agent_open_positions`
+  now names it as the read of a position's live protection and its reprices.
+
+### Added output — a field you can read
+
+- **`gateBlockId` on every `get_radar_activity` row and every `get_radar_activity_summary` recent row**, at both
+  `detail` levels. On a `FIRE_DISPOSITION` row whose disposition is `FIRED`, it names the gate block that refused that
+  fire's evaluation: find it in `list_gate_blocks({ agentId, since: <the row's occurredAt> })`. It is `null` when that
+  evaluation wrote no gate block (a fire that wrote a signal log names no gate block) and on every other row. A
+  strict-schema client accepts the new key on each variant.
+
+### Declared sizes — the result cap is announced
+
+- `list_agent_open_orders` and `list_user_active_positions` carry `_meta["anthropic/maxResultSizeChars"]`. Neither
+  takes a narrowing input: each serves the whole live set in one result. For one position's orders read
+  `get_position_audit_history`; for one coin's open agent position read `get_agent_decision_context`.
+
+### Corrected descriptions
+
+`get_radar_deployment` names `policyId`, `coinId`, `coinTicker`, `enabled` (false is a pause: skipped at sweep
+discovery, slots kept) and every `resolvesNow` member, `isIdle`, `agentRegimeReadings` and `ruleOutcomes` included;
+`get_agent_thought_log` names `list_signal_logs` as the read of trade decisions alone and
+`list_my_market_grid_entries` as the read of arena entries alone; `get_radar_activity` names `gateBlockId`.
+
+## Contract history — v129.1 (the activity feed names only events that happen)
+
+**Not breaking.** v129.1 is the contract on top of v129. No input acceptance moves and no served page changes.
+Reconnect the proxy, or restart it, so discovery reads the new schemas.
+
+### Narrowed output — a shape you read has fewer members
+
+- **`get_agent_activity_feed`**'s `eventType` no longer lists `AGENT_UPDATED`, `EARLY_ENTRY_SUBMITTED`,
+  `GRID_SUBMITTED_VIA_TELEGRAM` or `GRID_UPDATED_VIA_TELEGRAM`. Nothing records them and no stored event carries one,
+  so no row you could read changes. The historical values older rows carry — `MULTI_AGENT_DISPATCHED`,
+  `AGENT_OUTCOMPETED`, `AGENT_WON_COMPETITION`, `REASSESSMENT_TRIGGERED`, `AGENT_BLOCKED_NO_ALLOCATION` — are still
+  served.
+
+### Corrected descriptions
+
+`get_agent_activity_feed` no longer names an "updated" lifecycle event. `get_radar_activity`'s `filter` input states
+that `FIRES` keeps each fire's disposition and its evaluation outcome, which is what it has returned since v127.
+
+## Contract history — v129 (every record list takes one time window)
+
+**Breaking at v129: `get_public_agent_realized_trades` renames its `timeframe` input to `window`, and sixteen list
+tools accept the same window.** v129 is the contract on top of v128.1. No output moves. Reconnect the proxy, or
+restart it, so discovery reads the new schemas.
+
+### Rejected input — a key you sent is refused
+
+- **`get_public_agent_realized_trades` no longer takes `timeframe`.** Send the same value as `window` (`1D`, `7D`,
+  `30D` or `LIFETIME`; default `LIFETIME`). The input is strict: a call that still sends `timeframe` is refused as
+  invalid arguments.
+
+### Widened input — a window you can now ask for
+
+- **One window on every record list paged by `cursor`:** `list_signal_logs`, `list_agent_trades`, `list_gate_blocks`,
+  `get_radar_activity`, `get_radar_close_decisions`, `get_public_agent_signal_logs`,
+  `get_public_agent_realized_trades`, `get_agent_thought_log`, `get_agent_activity_feed`,
+  `list_my_market_grid_entries`, and `list_strategy_drafts`, `list_agent_drafts`, `list_radar_deployment_drafts`,
+  `list_deployment_policy_drafts`, `list_officer_drafts` and `list_market_grid_entry_drafts`.
+- **Either a trailing preset or explicit bounds, never both.** `window: '1D' | '7D' | '30D'` is the last 24 hours,
+  7 days or 30 days, measured by the server on every page you read. Or leave `window` at `LIFETIME` and send
+  `since` (inclusive) and/or `until` (exclusive), each an ISO-8601 date-time with an offset (`Z` or `±hh:mm`).
+- **The window is over the instant the list is ordered by:** a signal log's or thought's creation, a trade's close,
+  a radar event's occurrence, a close decision's bar open, an entry's original submission, a draft's last update.
+- **Refused before any read, naming the field:** `since` not strictly before `until` (names `since`); a preset other
+  than `LIFETIME` beside `since` or `until` (names `window`); a bound with no offset, or before year 0001 (names the
+  bound).
+- **Summaries follow the window.** `list_agent_trades`' `summary` and `resultSummary`, `list_signal_logs`' `summary`,
+  `list_gate_blocks`' `summary` and `list_my_market_grid_entries`' facets cover the windowed scope, not all history.
+- **Cursors are unchanged.** A `nextCursor` you already hold still pages. Read the next page with the same window;
+  a cursor read under a different window serves the rows after its key that lie inside the window you send now.
+
+### Not windowed
+
+`list_market_grid_sessions`, `list_officer_reviews`, the live-state reads (positions, open orders), catalogs,
+rankings and bar series take no window; sending `window` to them is refused as an unknown input, as before.
+
+## Contract history — v128.1 (a signal's debrief reads through MCP)
+
+**Additive at v128.1: two read tools.** v128.1 is the contract on top of v128. Nothing a client sends
+is refused and nothing it reads is reshaped.
+
+### Added tools
+
+- **`get_signal_debrief`** — `{ agentId, logId }`: the debrief of a signal log of your own agent.
+- **`get_public_agent_signal_debrief`** — `{ agentId, logId }`: the same debrief for a signal log on an
+  agent's public profile.
+
+Both answer `{ debrief }`, a `DecisionDebriefDTO` or `null`. The debrief's verdict is `null` until its
+24-hour mark resolves; read again after that.
+
+## Contract history — v128 (an agent's stop and take-profit move through the agent's own protection)
+
+**Breaking at v128: `override_agent_protection` takes new input and returns a new answer, and two tools announce
+that they are destructive and reach the exchange.** v128 is the contract on top of v127. Reconnect the proxy, or
+restart it, so discovery reads the new schemas and annotations.
+
+### Rejected input — a key you sent is refused
+
+- **`override_agent_protection` no longer takes `effectiveStopLoss` or `effectiveStopLossOrderId`.** Send
+  `{ decisionId, stopLossPrice?, takeProfitPrice? }` — each price a positive decimal string, at least one of the two.
+  The input is strict: a call that still sends `effectiveStopLossOrderId` is refused as invalid arguments. You name
+  levels, never orders; the server finds the live leg itself.
+- **A level the live mark has already crossed is refused** — a stop must sit on the loss side of the mark and a
+  take-profit on its profit side. Read `decisionId`, `effectiveStopLoss` and `effectiveTakeProfit` from
+  `list_user_active_positions` or `get_agent_decision_context`. To exit now, call `close_agent_position`.
+
+### Reshaped output — the answer you read changed
+
+- **`override_agent_protection` answers `{ decisionId, success, result }`.** `success` is true only when every leg you
+  asked to move committed. `result.kind` is one of:
+  - `level-crossed` — `{ leg, markPrice }`: that leg (`SL` or `TP`) would fill at once against the mark; nothing was
+    written;
+  - `mark-unavailable` — the live mark is stale or missing; nothing was written;
+  - `rate-limited` — `{ retryAfter }` seconds; nothing was written;
+  - `dispatched` — `{ stopLoss, takeProfit }`, each leg's own outcome (`null` for a leg you did not send).
+- **Read each leg on its own.** Only `committed` moved the leg. A stop can come back `queued`: it is recorded and will
+  be placed as soon as the amendment in progress finishes. A take-profit with no resting leg is `execution-not-open`
+  with `observedStatus: "MISSING_TAKE_PROFIT"`. The never-produced `stale-order` outcome is gone. A committed stop is
+  never rolled back because the take-profit failed.
+- **The take-profit moves too.** The tool used to move the stop only.
+
+### Changed annotations
+
+- `close_agent_position` and `override_agent_protection` declare `destructiveHint: true` and `openWorldHint: true`.
+  A client that asks before destructive or open-world calls now asks before both.
+
+## Contract history — v127 (a read serves what its code computes, and says so)
+
+**Breaking at v127: two answers narrow for calls you could already make, and every radar journal row gains one
+field.** v127 is the contract on top of v126. No input you could send is refused. Reconnect the proxy, or restart it,
+so discovery reads the new descriptions and schemas.
+
+### Narrowed answer — a call you made now returns less
+
+- **`get_trade_chart` and `get_public_agent_trade_chart` return `UNAVAILABLE` for a CLOSED trade with no stored
+  chart.** A read used to capture the chart on the spot and answer `READY`; it no longer writes anything or fetches
+  candles. The chart is captured once, by a background job after the trade closes (it retries for about two and a
+  half hours). `UNAVAILABLE` now covers: no entry decision or no position; a position that has not closed; and a
+  closed position whose capture is still waiting out its delay, failed, or predates capture. Trades closed before
+  2026-07-28 without a chart stay `UNAVAILABLE`.
+- **`get_agent_explorer` returns 25 entries by default** (was 100). `limit` still accepts 1-100; pass it to ask for
+  more. A result over the result cap is refused with `nextAct: narrow` — ask again with a smaller `limit`.
+
+### Added output — a field you can read
+
+- **`signalLogId` on every `get_radar_activity` row and every `get_radar_activity_summary` recent row.** On a
+  `FIRE_DISPOSITION` row whose disposition is `FIRED`, it names the signal log that fire's evaluation wrote — open it
+  with `get_signal_log({ agentId, logId })`. It is `null` when that evaluation wrote none (screened out or blocked
+  before a log existed) and on every other row. A strict-schema client accepts the new key on each variant.
+
+### Corrected answers — same shape, true values
+
+- **`get_intelligence_agent`** and the receipts of create, update, activate and archive serve your rolling-24h LLM
+  spend on the agent (`last24hCostUsd`), your own active Arena deployments of it (`activeGameCount` — another
+  user's deployments of a platform agent are not counted) and `hasActiveAssignments`, the values
+  `list_intelligence_agents` serves. They used to serve `0`, `0` and `false`.
+- **`get_agent_decision_context`** serves the open position's real `signalLogId` (it served `''`). It answers only
+  for an agent position that is OPEN on the coin; for a coin that did not trade, read `list_gate_blocks` and
+  `get_radar_activity_summary`.
+- **`get_radar_activity`'s `FIRES` filter** keeps each fire's `EVALUATION_OUTCOME` row beside its disposition — the
+  only record of a fire refused before it wrote a signal log.
+
+### Declared sizes — the result cap is announced
+
+- `get_radar_activity` (narrow with `limit`, `detail` or `includeCurve`), `get_agent_explorer` (narrow with `limit`),
+  `get_public_agent_signal_log_detail` and `list_radar_deployments` (read one coin with `get_radar_deployment`)
+  carry `_meta["anthropic/maxResultSizeChars"]`.
+
+### Corrected descriptions
+
+`get_signal_log` names every block with its null case; `get_public_agent_signal_log_detail` states that a FAILED log
+returns `log: null`; `get_radar_deployment` says a null `minConviction` is no floor (never inherited) and
+`resolvedConviction` is the slot's own bar; `get_radar_activity_summary` names `ENTRY_VOID` and its 168-hour window;
+`list_radar_deployments` names `summary.radarPaused`; `get_regime_snapshot`'s 4h is a default only — a Radar slot
+reads its agent's own regime timeframe.
+
+## Contract history — v126 (a queued entry executes at its close; nothing waits for an approval)
+
+**Breaking at v126: three entry-decision tools leave the catalog you discover, two outputs narrow, and one status
+value is renamed.** v126 is the contract on top of v125. Reconnect the proxy, or restart it, so discovery reads the
+new catalog.
+
+A request you queue with `propose_entry_decision` is now an entry the player has already consented to: at the
+agent's decided strategy-bar close, a qualifying entry is placed at once, sized by the agent's own risk budget, with
+no further step. Confirm with the player before calling it — their ask to trade that coin with that agent, or a
+standing instruction to trade for them, is the consent. The `mcp:wager` grant is that standing permission for an MCP
+client, and the consent screen says so.
+
+### Removed tools — something you called is gone
+
+A call naming one is answered as an unknown tool; there is no alias, and none has a replacement call.
+
+- **`accept_entry_decision`**: nothing waits to be accepted. The entry executes at its decided close; consent comes
+  before `propose_entry_decision`.
+- **`cancel_entry_decision`**: a decided entry is not cancelled. Withdraw a queued request with
+  `cancel_entry_request({ requestId })` until its close fires.
+- **`list_pending_approvals`**: read a pending request with `get_entry_request({ requestId })`, and placing and live
+  positions with `list_user_active_positions()`.
+
+### Narrowed output — a shape you read has fewer members
+
+- **`propose_entry_decision`** (now titled *Queue Entry*) returns `result` as `queued | error`. The `recommendation`
+  and `no_trade` members are gone; a decided close's answer lands in the request's conversation, read with
+  `get_trade_conversation`.
+- **`get_agents_hub`** publishes no approval: `hubStatus` is `IN_TRADE`, `RADAR_ARMED`, `ARENA_DEPLOYED` or `IDLE`
+  (in that precedence), rows have no `pendingApprovalCount`, and the summary has no `totalPendingApprovalCount`.
+
+### Renamed value — a word you matched changed
+
+- The execution status **`AWAITING_APPROVAL` is `PROPOSED`** wherever it is published (`get_signal_log`,
+  `get_public_agent_signal_log_detail`): a position whose order is being placed. Match `PROPOSED` where you matched
+  `AWAITING_APPROVAL`.
+
+### Re-specified behavior
+
+- **A queued request's entry executes at its decided close.** Its conversation's `recommendation` card is the entry
+  locator: it names the decision (`get_entry_decision`) and the position the request placed.
+- **Every request that is not withdrawn is answered once.** A request whose deadline passed unanswered is answered by
+  the next sweep — `close_missed` for its bar, or the engine's `EVALUATION_FAULTED` for a fired one whose decision job
+  is gone — and reads as pending through `get_entry_request` until then.
+
+## Contract history — v125 (MCP serves the read the client shows)
+
+**Breaking at v125: nine trade and signal tools leave the catalog you discover, one tool joins it, two outputs
+reshape, one tool refuses three inputs, one output field and three ack fields are gone.** v125 is the contract on top
+of v124. Reconnect the proxy, or restart it, so discovery reads the new catalog.
+
+### Removed tools — something you called is gone
+
+Each was a parallel, narrower or dead read beside the one the web client shows. A call naming one is answered as an
+unknown tool; there is no alias.
+
+- **`list_trade_outcomes`**: call `list_agent_trades({ agentId })`, then
+  `get_trade_outcome_by_decision({ decisionId })` for a trade's fills, fees, gross P&L, slippage, leverage,
+  `closedBy`, duration, excursion and `exitRepriceSource`.
+- **`get_signal_performance`**: call `get_public_agent_signal_performance({ agentId })`. The owner's slice is
+  `list_signal_logs({ agentId }).summary` and `list_agent_trades({ agentId }).summary`.
+- **`get_agent_open_positions`**: call `get_public_agent_open_positions({ agentId, filter: { coinTicker: [...] } })`.
+- **`get_public_agent_unrealized_pnl`**: call `get_public_agent_open_positions({ agentId, filter: { signalSource } })`;
+  its `unrealizedPnlUsd` is the figure.
+- **`list_session_agent_positions`**: call `list_user_active_positions()`; each position carries
+  `marketGridSessionId`.
+- **`get_order_status`**: call `list_agent_open_orders()` for the platform's record, `get_open_orders()` for the
+  venue's.
+- **`get_decision_order_attribution`**: call `list_agent_open_orders()`, `list_user_active_positions()` and
+  `list_agent_trades()`; each row names its `decisionId`.
+- **`list_entry_decisions`**: call `list_signal_logs({ agentId })`, then `get_signal_log({ agentId, logId })`.
+- **`get_agent_fund_allocation`**: call `get_agent_budget({ agentId })` for `haltedAt`, `haltReason` and
+  `perTradePushEnabled`.
+
+### Added tool and fields
+
+- **`get_public_agent_open_positions({ agentId, filter })`** serves an agent's open book, newest open first. Each
+  row carries its decided `stopLoss` and `takeProfit` and its live `mark` (`unrealizedPnlUsd`, `movePercent`,
+  `roePercent`; `null` when the coin has no usable mark), beside the marked rows' `unrealizedPnlUsd` and an
+  `unpricedPositionCount`. The row's open instant is `openedAt`; `leverage` and `signalLogId` are never null, and
+  there is no `timeHorizon`. An archived or unknown agent reads as no positions.
+- **`list_agent_trades`** rows carry `decisionId`, the key `get_trade_outcome_by_decision` takes. The tool accepts
+  `q` (1–64 characters after trimming).
+- **`list_agent_open_orders`** rows carry `exchangeOrderId` (`null` until the venue acknowledges), `cloid` and
+  `decisionId`, so an agent order joins `get_open_orders` and chains to its decision.
+
+### Reshaped output — something you read moved
+
+- **`list_signal_logs`** serves the My Agents Signals tab's read: `{ signals, nextCursor, summary }` across every one
+  of your agents unless `agentId` narrows it. Each row names its agent and carries `rejection`, the reason and detail
+  of the signal's rejected agent position, `null` otherwise.
+- **`list_user_active_positions`** serves every position once, in `positions`. Each `agents` entry keeps its group
+  figures and loses its nested `positions`.
+
+### Rejected input — a key you sent is refused
+
+- **`list_signal_logs`** refuses `direction`, `terminalStatus` and `signalSource` as unrecognised keys. Its `agentId`
+  is optional, and it accepts `coinTicker`, `q`, `cursor` and `limit` (1–50, default 10).
+
+### Removed fields — a value you read is gone
+
+- **`skippedCount`** leaves `get_public_agent_signal_performance`; it was always `0`. `skipCount` counts the SKIP
+  decisions, and `blockedCount` counts the agent's ineligible attempts.
+- **`availableUsd`, `lifetimeAllocatedUsd` and `lifetimeRecalledUsd`** leave the `allocation` that
+  `halt_intelligence_agent`, `resume_intelligence_agent` and `set_agent_per_trade_push` return; it is now
+  `{ agentId, haltedAt, perTradePushEnabled }`. The three figures were zero on every agent.
+
+### Declared result size
+
+- **`list_signal_logs` and `list_agent_trades` declare the configured result cap.** A page past it is refused with
+  `nextAct: narrow`; ask again with a smaller `limit`.
+
+## Contract history — v124 (an agent's record is its thought log and its activity feed)
+
+**Breaking at v124: three agent-record tools leave the catalog you discover, and a thought-log entry loses a
+field.** v124 is the contract on top of v123.2.0. Reconnect the proxy, or restart it, so discovery reads the new
+catalog.
+
+### Removed tools — something you called is gone
+
+Each was a duplicate door onto the two per-agent reads. A call naming one is answered as an unknown tool; there is
+no alias.
+
+- **`get_agent_journal({ agentId, limit })`**: call `get_agent_thought_log({ agentId, limit })` and
+  `get_agent_activity_feed({ agentId, limit })`. Read the owner's `username` from `get_account_state()`.
+- **`get_user_thought_log`**: call `get_agent_thought_log({ agentId })` for each agent
+  `list_intelligence_agents()` lists. Read a trade's reasoning from `get_signal_log`, and an arena entry's reasoning
+  from `list_my_market_grid_entries` and `get_my_market_grid_entry`.
+- **`get_user_activity_feed`**: call `get_agent_activity_feed({ agentId })` for each agent
+  `list_intelligence_agents()` lists.
+
+### Reshaped output — a field you read is gone
+
+- **`get_agent_thought_log` entries no longer carry `marketSnapshot`.** For an arena decision it held the agent's
+  whole resolved prompt, larger than the result cap, so a page holding one could not be served at all, even at
+  `limit: 1`, and no later entry could be reached. Each entry still carries its outcome, written reasoning, grid pick
+  and parsed picks, confidence and the floor enforced against it, its usage-event link and its creation instant.
+
+### Declared result size
+
+- **`get_agent_thought_log` declares the configured result cap.** A page past it is refused with
+  `nextAct: narrow`; ask again with a smaller `limit`.
+
+### Descriptions
+
+- `get_agent_thought_log` names both decisions it records: an arena grid decision and a trade thesis
+  (`AGENT_TRADE_THESIS`, whose full pipeline is `get_signal_log`).
+- `get_agent_activity_feed` names the event families its rows carry: arena auto-submit triggers and grid outcomes,
+  cost-limit and insufficient-funds blocks, funds committed to a trade or a wager, halts and admission blocks, and
+  lifecycle events.
+
+## Contract history — v122 (only an officer's own turn records a review)
+
+**Breaking at v122: two officer review tools leave the catalog you discover.** v122 is the contract on top of v121.
+Reconnect the proxy, or restart it, so discovery reads the new catalog.
+
+### Removed tools — something you called is gone
+
+- **`get_officer_review_context` and `submit_officer_review`** are published only to a Strategy Officer's own turn,
+  which runs on BattleGrid's server. A call naming either through this proxy is answered as an unknown tool. A second
+  opinion on an officer's review is your own reading, never a record.
+
+### Added tool and fields
+
+- **`run_officer({ officerId })`** runs one of your officers now, as its schedule would, and answers before any
+  review starts: `QUEUED` with `agentCount`, `NOTHING_TO_REVIEW` (nothing queued or billed) or `ALREADY_QUEUED`. It
+  follows `commanderAccess` from `get_account_state`, not `llmAccess`.
+- **`pendingRun`** on each officer `list_officers` and `get_officer` serve: `{ state, queuedAt }` while a run is
+  waiting or running, otherwise null. **`presets`** on `list_officers`: the starting points a new officer is
+  staged from.
+- The **Officers** workflow routes from `list_officers` to the `battlegrid-officers` skill.
+
+## Contract history — v123 (a metric's code states its indicator's length)
+
+**Breaking at v123: eighteen report header stems are renamed.** v123 is the contract on top of v122. Reconnect the
+proxy, or restart it, so discovery reads the new schemas.
+
+### Rejected input — something you send is no longer accepted
+
+- **A condition column or a `{…}` Market Read marker naming a retired header is refused.** A metric's code now ends
+  with its indicator's single length: `CCI` → `CCI20`, `ADX` → `ADX14`, `ATR` → `ATR14`, `BBwidth` → `BBwidth20`,
+  `pctB` → `pctB20`, `donchianHi` / `donchianLo` → `donchianHi20` / `donchianLo20`, `donchianHiPrior` /
+  `donchianLoPrior` → `donchianHiPrior20` / `donchianLoPrior20`, `donchianBrkHi` / `donchianBrkLo` →
+  `donchianBrkHi20` / `donchianBrkLo20`, `bbUpper` / `bbLower` → `bbUpper20` / `bbLower20`, `willR` → `willR14`,
+  `stochRSI` → `stochRSI14`, `DIplus` / `DIminus` → `DIplus14` / `DIminus14`, `RVOL` → `RVOL20`. Every suffix and
+  prefix is kept (`ADX14_state`, `dist_donchianLo20`, `RVOL20_rank_hi`). Metric **keys** do not move (`ADX`, `RVOL`,
+  `DONCHIAN_UPPER`), so a column you author by key is unchanged. Stored strategies, agents, drafts and open
+  positions are rewritten on the server.
+
+### Reshaped output — something you read moved
+
+- **Rendered headers, condition columns, glossary entries and catalog `code` values serve the new stems.** A client
+  that matches a header by its old text no longer finds it.
+- **`list_strategy_vocabulary`'s `budgets` gains required `marketReadChars`**, the Market Read bound. A strategy's
+  `marketReadText` now runs to 4,000 characters, where 2,000 was the bound.
+
+### Widened input
+
+- **Seven metric keys are added:** `CLOSE_LOCATION`, `PRIOR_SWING_FRACTAL_HIGH`, `PRIOR_SWING_FRACTAL_LOW`,
+  `SWING_FRACTAL_HIGH_BARS_AGO`, `SWING_FRACTAL_LOW_BARS_AGO`, `CMF20` and `EMA8`.
+
+## Contract history — v120 (the readiness ladder is three milestones)
+
+**Breaking at v120: `get_onboarding_requirements` reshapes its rungs and re-specifies its counts.** v120 is the
+contract on top of v119. No input schema moves, so nothing you send is refused that v119 accepted. Reconnect the
+proxy, or restart it, so discovery reads the new schema.
+
+### Reshaped output — something you read moved
+
+- **Each rung's `lane` is gone; `milestone` takes its place.** Every entry of `requirements[]` names one of
+  `ACCOUNT` (trading wallet, USDC deposit, agent brain), `AUTHORIZE` (agent trading, agent wagers, unified-account
+  activation) or `DEPLOY` (playbook, agent, armed radar, arena deployment). A strict client that reads `lane` fails
+  to parse the response.
+- **`milestones[]` is added**, one per milestone in ladder order: `id`, `complete`, `completedRungCount`,
+  `requiredRungCount` and `progressPercent`, an integer from 0 to 100 that the server computes.
+
+### Re-specified values — same field, new meaning
+
+- **`completedCount` / `totalCount` count milestones** — complete milestones out of three — not spine rungs.
+- **Agent wagers and unified-account activation are required.** `battleReady` (and `status: BATTLE_READY`) now
+  needs every milestone; only the arena deployment is optional, and it is what `nextBranch` names while open.
+- **`next` is the first open required rung.** Under `NEEDS_ATTENTION` (armed agents, a known gap) it is the first
+  open rung armed trading depends on, so an unsigned wagers consent or an unactivated account is setup, never an
+  alert.
+
+## Contract history — v119 (an array names its scope once)
+
+**Breaking at v119: a field every row repeated moves to the response, and three repeated fields are gone.** v119 is
+the contract on top of v118.1. No input schema moves, so nothing you send is refused that v118.1 accepted. Reconnect
+the proxy, or restart it, so discovery reads the new schemas.
+
+### Reshaped output — something you read moved
+
+- **The agent and its owner** move from each row to the response as `agentId` and `userId`, on `list_gate_blocks`,
+  `get_agent_thought_log` and `list_entry_decisions` (`entries[]`), `get_agent_activity_feed` (`events[]`),
+  `get_agent_journal` (`recentThoughts[]`, `recentActivity[]`) and `list_trade_outcomes` (`outcomes[]`).
+- **The agent** moves to the response as `agentId` on `list_signal_logs` and `get_public_agent_signal_logs`
+  (`entries[]`) and on `get_agent_automation_status` (`assignments[]`).
+- **The owner** moves to the response as `userId` on `get_user_thought_log` (`entries[]`), `get_user_activity_feed`
+  (`events[]`), `list_pending_approvals` (`approvals[]`) and `list_intelligence_agents` (`agents[]`). Each row keeps
+  the agent it belongs to, and each agent keeps its own capabilities.
+- **The screened agent** moves to the response as `agentId`, `agentName` and `strategyTimeframe` on
+  `get_agent_coin_qualification`; each of its `verdicts[]` drops them.
+- **The session** moves off each row: `list_session_agent_positions` drops `marketGridSessionId` from every position,
+  flat and grouped, and carries it once on the response. `get_market_grid_results` drops `sessionId` from each of
+  `resolutions[]` and `players[]`; read `session.id`.
+- An empty page still names its scope.
+
+### Removed fields — something you read is gone
+
+- **A trade outcome's `createdAt`** on `list_trade_outcomes` and `get_trade_outcome_by_decision`. Read `closedAt`,
+  which carried the same instant.
+- **A public realized trade's `outcomeId`** on `get_public_agent_realized_trades`. Read `positionId`, which is now
+  never null.
+- **A score breakdown captain's `symbol`** on `get_market_grid_results` (under `players[]` and `playerGrids`). Read
+  `coinId`, which named the same coin.
+
+### Behaviour behind unchanged schemas
+
+- **A UUID you send is read in its lower-case spelling,** so the id a response names is the id each of its rows
+  answers to, whatever case you sent it in.
+
+## Contract history — v118.1 (a server fault says whether repeating is safe)
+
+**Nothing you send is refused that v118 accepted.** v118.1 is the contract on top of v118. No input schema moves.
+Reconnect the proxy, or restart it, so discovery reads the new annotation below.
+
+### Added fields
+
+- **`details.correlationId`** is on every error envelope. The server mints it once per call and writes it on that
+  call's one log entry, so quote it when you report a failure.
+- **`details.retryable`** is on a server fault: `SERVICE_UNAVAILABLE` from an unavailable dependency, and every
+  `INTERNAL_ERROR`. It says whether repeating the same call unchanged is safe, never that it will succeed:
+  - `true` means a repeat has no additional effect. If the repeat is then refused, follow that refusal;
+  - `false` on `SERVICE_UNAVAILABLE` means the call may have taken effect, so read the current state before
+    repeating it;
+  - `false` on `INTERNAL_ERROR` means repeating fails the same way;
+  - absent, on any typed refusal, means its message and `nextAct` say whether repeating helps.
+
+### Reclassified
+
+- **A dependency the server could not use answers `SERVICE_UNAVAILABLE`**, where it answered `INTERNAL_ERROR`. That
+  covers a dropped database or Redis connection, a serialization failure or deadlock, a network timeout, and the
+  exchange budget declining to admit a call. `retryable` is `true` for a tool that declares `readOnlyHint` or
+  `idempotentHint`.
+- **`reset_agent_drawdown_baseline` declares `idempotentHint: false`.** Each call moves the drawdown baseline to now,
+  so a repeat forgives any loss realized in between.
+
+## Contract history — v118 (a refused argument is the house error envelope)
+
+**Breaking at v118: an argument refusal is JSON, and the scope check comes first.** v118 is the contract on top of
+v117. No schema moves, so nothing you send is refused that v117 accepted. Code that read the SDK's refusal sentence
+must read the envelope instead.
+
+### Reshaped output — something you read has a new shape
+
+- **A call whose arguments the tool's schema refuses** is an `isError` result whose text is the same JSON envelope
+  every other refusal uses: `{ "code": "VALIDATION_ERROR", "message", "details": { "issueCount", "issues" } }`. It
+  was the SDK's `Input validation error: …` sentence.
+
+### Refusal vocabulary
+
+- **`details.issues`** holds the first 20 issues in the order the parse found them. Each is `{ path, message }`:
+  - `path` is where the issue is, as segments within the arguments object, and `[]` is the arguments object itself;
+  - `message` is the schema's own text, so a remedy the schema appends to an issue reaches you unchanged.
+- **`details.issueCount`** is how many issues the parse found. It exceeds the length of `issues` when more than 20
+  were found.
+- **An unrecognised key** is reported at the path of the object it was sent on, by an issue whose message names the
+  key. A retired argument therefore shows up as an issue on its parent object, not as a path ending in its own name.
+- **`message`** is the first issue's message.
+- **The refusal carries no `details.nextAct`.** Recover by making the same call with corrected arguments. A refusal of
+  a draft's staged content still carries `nextAct: "stage"`, so the two are told apart by `details.issues`.
+
+### Behaviour behind unchanged schemas
+
+- **The required scope is checked before the arguments are parsed.** A credential without the tool's scope is refused
+  `FORBIDDEN` with `details.requiredScope` whatever it sends. Before, an argument object the schema refused was
+  answered by the parse first.
+
+## Contract history — v117 (decided changes read at their horizon bar)
+
+**Breaking at v117, behind unchanged schemas.** v117 is the contract on top of v116; no input or output schema moves.
+
+### Rejected input — something you send is no longer accepted
+
+- **A verdict carrier or hold that reads a change over a horizon above the strategy timeframe is refused.** That is
+  `chg4h` and `chg24h` on a `1h` strategy, and `oiRegime` (the `1h` change) below `1h`. Such a change is a developing
+  read whatever its selector.
+  - **Where it is refused:** a strategy save, draft stage or preview, refused `CONDITION_VERDICT_READ_ILLEGAL` or
+    `CONDITION_HOLD_ILLEGAL`. Restoring an archived strategy that holds one is refused the same way until it is
+    repaired.
+  - **What the refusal says:** it names the carrier and the column, with a remedy that reads a horizon at or below
+    the strategy timeframe.
+
+### Behaviour behind unchanged schemas
+
+- **A change is the frame's price against its horizon bar's open.** A decided frame reads it exactly where it read
+  UNRESOLVED, and a horizon whose bar was not read is UNRESOLVED where it read FALSE.
+
+## Contract history — v116 (the server moves to MCP SDK v2 and protocol 2026-07-28)
+
+**Breaking at v116: `test_generate_deployment_grid` takes its payload at the top level.** v116 is the contract on top
+of v115.1. Reconnect the proxy, or restart it, so discovery reads the new schemas.
+
+### Rejected input — something you send is no longer accepted
+
+- **`test_generate_deployment_grid` takes `presetId`, `slots`, `simulatedRegime?`, `regimeReferenceCoinId?` and
+  `regimeTimeframe?` as top-level arguments.** A call that still wraps them in `request` is refused naming `request`.
+  `preview_deployment_resolution`, `preview_radar_resolution` and `get_strategy_section_template` keep their `request`.
+
+### Behaviour behind unchanged schemas
+
+- **Schemas are JSON Schema 2020-12**, the 2026-07-28 default dialect, and still declare no `$schema`. A named shape
+  (`marketGridEntryCellAxis`, `conditionNode`, `conditionColumn`, `conditionHold`) moves from the root `definitions`
+  to the root `$defs`, referenced as `#/$defs/<name>`, and a described or optional use publishes as
+  `{ $ref, description? }` rather than `{ description?, allOf: [{ $ref }] }`. Acceptance does not move.
+- **The endpoint's own refusals carry new JSON-RPC codes:** `-31401` (no valid credential), `-31403` (no `mcp:read`),
+  `-31405` (any method but `POST`) and `-31429` (over the request budget), where each carried `-32000`. The HTTP status
+  and `Retry-After` do not move.
+- **An unknown tool name is a JSON-RPC `-32602` error**, where it was an `isError` result, and argument errors name
+  each issue as `path: message`.
+- **A 2025-era HTTP client receives each response as a one-event `text/event-stream`**, where it received
+  `application/json`; a 2026-07-28 client receives JSON. `GET` and `DELETE` on `/mcp` answer 405.
+- **A random submit that carries reasoning records your client's declared name** on its journal row. Through this proxy
+  that name is `battlegrid-proxy`.
+- **Authorization responses carry `iss`** (RFC 9207).
+
+## Contract history — v115.1 (the server's schema library moves to Zod 4)
+
+**Nothing you send is refused that was accepted at v115.** v115.1 is the contract on top of v115. It deploys together
+with v116, so a connected client reads v116's schemas: the named shapes below sit under `$defs` there. Reconnect the
+proxy, or restart it, so discovery reads the re-published schemas.
+
+### Behaviour behind unchanged schemas
+
+- **A reused or recursive input shape is named under the root `definitions`**, referenced as `#/definitions/<name>`,
+  where it was `#/$defs/<name>`: `marketGridEntryCellAxis` (the 25 `CELL_n` axes of
+  `stage_market_grid_entry_draft`), `conditionNode` (the recursive condition tree), `conditionColumn` and
+  `conditionHold`. A described or optional use publishes as `{ description?, allOf: [{ $ref }] }`.
+- **Schemas spell more of what they already checked:** a uuid, date-time or email field adds its `pattern`, an
+  integer its bounds at ±9,007,199,254,740,991, a discriminated union is `oneOf` and a literal union `anyOf` of
+  `const`s. Acceptance does not move.
+- **The slot and condition members of a slot set** (`preview_radar_resolution` and `preview_deployment_resolution`
+  `SLOTS`, `test_generate_deployment_grid`) publish without `additionalProperties: false`. They always dropped an
+  unknown key, so a slot you read can be sent back as it is.
+- **Validation messages take Zod 4's wording**, in the argument errors and a refusal's `message`: `Required` becomes
+  `Invalid input: expected string, received undefined`, and `Unrecognized key(s) in object: 'x'` becomes
+  `Unrecognized key: "x"`. Codes, fields and envelope keys do not move.
+
+### Widened output
+
+- **`get_market_grid_results.playerGrids` states its numeric grid-position keys, and `reasonCodeDetails` on
+  `get_signal_log` and `get_public_agent_signal_log_detail` its reason-code keys, as `propertyNames`.** The results
+  always carried exactly these keys.
+- **`stage_agent_draft`'s `STRATEGY_BINDING.strategyId`** no longer carries the agent id's description.
+
+## Contract history — v114 (every paginated read takes the same cursor)
+
+**Breaking at v114: the radar close-decision read pages by cursor, and old cursors expire.** v114 is the contract on
+top of v113. Reconnect the proxy, or restart it, so discovery reads the new schemas.
+
+### Rejected input — something you send is no longer accepted
+
+- **`before` on `get_radar_close_decisions`.** Omit `cursor` for the first page, then send the `nextCursor` the
+  previous page returned. `before` is refused as an unrecognised key naming it; nothing translates it.
+- **A cursor another read served, or one served before v114,** is refused naming `cursor`. Every cursor is accepted
+  only by the read that wrote it; restart a held listing from its first page. Every cursor input is bounded at 2,048
+  characters.
+
+### Reshaped output — something you read moved
+
+- **`nextBefore` → `nextCursor`** on `get_radar_close_decisions` (`null` on the last page). A page now holds at most
+  `limit` records — it no longer runs past `limit` to finish its oldest bar — and records within one bar order by
+  record id. The tool declares a large result narrowed by `limit`.
+
+## Contract history — v113 (one pagination shape: an opaque cursor)
+
+**Breaking at v113: nine reads page by cursor.** v113 is the contract on top of v112. Reconnect the proxy, or restart
+it, so discovery reads the new schemas.
+
+### Rejected input — something you send is no longer accepted
+
+- **`page` on the nine paginated reads** — `get_agent_thought_log`, `get_user_thought_log`,
+  `get_agent_activity_feed`, `get_user_activity_feed`, `list_gate_blocks`, `list_signal_logs`,
+  `list_entry_decisions`, `get_public_agent_signal_logs` and `get_public_agent_realized_trades`. Omit `cursor` for the
+  first page, then send the `nextCursor` the previous page returned. `page` is refused as an unrecognised key naming
+  it; nothing translates it.
+- **A cursor the server did not write** is refused naming `cursor`, before any read.
+
+### Reshaped output — something you read moved
+
+- **`total` → `nextCursor`** on the nine reads (`null` on the last page); the thought-log, activity-feed and
+  realized-trades reads also drop `page` and `limit`. `list_gate_blocks` keeps `summary`, which still spans every row.
+  Rows come newest first, ties broken by id, so a page boundary never skips or repeats a row.
+
+### Behaviour behind unchanged schemas
+
+- **`list_signal_logs` naming only `signalSource`** now narrows by it; it used to return every source.
+
+## Contract history — v112 (one input name per identity)
+
+**Breaking at v112: three input names retire.** v112 is the contract on top of v111.1. Reconnect the proxy, or restart
+it, so discovery reads the new schemas.
+
+### Rejected input — something you send is no longer accepted
+
+- **`symbol` on `get_regime_snapshot` and `get_regime_history`** — send `coinTicker` (default `BTC`).
+- **`ticker` on `get_coin_candles` and `get_coin_performance_history`** — send `coinTicker`.
+- **`marketGridSessionId` on `list_session_agent_positions`** — send `sessionId`.
+
+  Each retired name is refused as an unrecognised key naming it; nothing translates it. Responses keep `symbol` and
+  `marketGridSessionId` where they published them.
+- **An unknown coin on two filters.** `list_entry_decisions`' `coinTicker` and the public-profile `filter.coinTicker`
+  facet now resolve like every other coin input — `kPEPE` filters `PEPE`, any casing works — and an unknown coin is
+  refused naming `coinTicker` or `filter.coinTicker[i]`, where it used to answer an empty page.
+
+## Contract history — v111.1 (every read fits hosted Claude, and a large one says so)
+
+**One refusal is added at v111.1; nothing you send is refused that was accepted.** v111.1 is the contract on top of
+v111. Reconnect the proxy, or restart it, so discovery reads the new schemas and the new resource.
+
+### Refusal vocabulary
+
+- **`RESULT_TOO_LARGE`.** A read-only tool whose result would serialize past the server's result-character cap
+  (at most 150,000, hosted Claude's tool-result cap) is refused whole, never cut, with details
+  `{ limit: "result_chars", actual, maximum }`. `get_market_context` (fewer `modules`), and `get_agent_journal`,
+  `list_gate_blocks` and `list_market_grid_sessions` (a smaller `limit`) add `nextAct: "narrow"`; a read with no
+  input that asks for less adds none. A tool that writes is never refused this way. The code also joins the draft
+  diagnostics' `code` enum.
+
+### Behaviour behind unchanged schemas
+
+- **The server instructions are an index within 4,096 characters**, the length Claude reads: the rules every session
+  needs, then one routing line per workflow naming its entry tool and skills. The workflow cards move to the
+  `battlegrid://guide/workflows` resource, and the grid format stays in `battlegrid://reference/grid-format`.
+- **Ten large reads declare `_meta["anthropic/maxResultSizeChars"]`** equal to the server's cap, so Claude Code keeps
+  their results in the conversation rather than moving them to a file.
+- **Input schemas hold each reused or recursive shape once, under named `$defs`**, where they pointed into a sibling
+  property; they accept exactly what they accepted. No schema publishes `{ "not": {} }`, and four strategy outputs
+  stop publishing `conditionVerdicts`, a property no response carried.
+- **Descriptions name their parameters instead of listing the members of an input enum**; the enum is the list.
+
 ## Contract history — v111 (the draft tools take their arguments at the top level)
 
 **Breaking at v111: every draft-lifecycle tool takes its id, `draftVersion` and payload as top-level
-arguments.** v111 is the contract on top of v110.12. Reconnect the proxy, or restart it, so discovery
+arguments.** v111 is the contract on top of v110.13. Reconnect the proxy, or restart it, so discovery
 reads the new schemas.
 
 ### Rejected input — something you send is no longer accepted
@@ -2016,7 +4369,7 @@ with it.
   with (`AGENT_NOT_ACTIVE`, `MODEL_INACTIVE`, `AGENT_HALTED`). `rank` is global across the four.
   Rate-limited per user: a refusal is `RATE_LIMITED` with `retryAfterSeconds`.
 - **`get_onboarding_requirements`** (no input; `mcp:read`) — the caller's readiness ladder: every
-  rung, the spine counts and the next rung.
+  rung, the ladder's counts and the next rung (counted over three milestones from v120).
 
 ### Reshaped output — `get_strategy_draft` (v66.1)
 
@@ -3476,7 +5829,7 @@ Tools, prompts, and resources are **discovered live** from the connected server 
 ## Rediscovery & versioning
 
 - **The announced contract is relayed, not declared.** The proxy reads the upstream server's identity from the handshake it just completed and re-announces it verbatim to the local client. A local client therefore always reads the contract it will actually reach, and the package version is free to mean only what it should: this proxy's own code. **There is no pairing rule to keep, and no publish-time deploy gate** — a released package makes no claim about the server, so there is no ordering between a release here and a deploy there. This replaces the `MAJOR.MINOR` pairing that held through v11; see [v12](#v12--the-announced-contract-is-read-from-the-server-not-declared-here).
-- **Fails closed, never falls back.** If a connected server announced no `serverInfo` — a protocol violation, since it is required in a successful `initialize` result — the proxy refuses to start rather than substituting its own version. There is no honest number to announce in that case, and announcing a dishonest one silently is the failure this design removes.
+- **Fails closed, never falls back.** If a connected server announced no `serverInfo` — a server fault, since BattleGrid announces it on both protocol eras: in the `initialize` result of a 2025-era handshake and in the `server/discover` result of a 2026-07-28 connection — the proxy refuses to start rather than substituting its own version. There is no honest number to announce in that case, and announcing a dishonest one silently is the failure this design removes.
 - **Rediscover after a server cutover.** The proxy resolves its catalog on first use and then caches it for the life of the process; a resolution that *failed* is retried on the next request, but a server deploy is never noticed. Package publication does not refresh it either. Restart/reconnect the proxy and re-run `tools/list`, `prompts/list`, and `resources/list` after the server deploys.
 - **Restart after key rotation.** API keys are read once at process startup; rotate a key, then restart the proxy.
 
@@ -3608,12 +5961,12 @@ Install the BattleGrid skills for AI agent instructions:
 npx skills add playbattlegrid/battlegrid-mcp
 ```
 
-Nine skills ship from this repo, all inside the npm tarball (`SKILL.md`, `skills/`).
+The skills ship from this repo, all inside the npm tarball (`SKILL.md`, `skills/`).
 
 **`battlegrid`** (repo root) is the connection skill and is authored here: how to connect, the
 `{ account, request }` envelope, the two scopes, and where to go for everything else.
 
-The nine `skills/battlegrid-*` are **exported from BattleGrid's server repository** — they are the
+The `skills/battlegrid-*` are **exported from BattleGrid's server repository** — they are the
 same instructions BattleGrid's own in-app Commander runs on, which is why they name the same tools
 you reach over MCP:
 
@@ -3621,6 +5974,7 @@ you reach over MCP:
 |---|---|
 | `battlegrid-agent-management` | Commission and govern intelligence agents: interview and create one against a committed strategy and an approved model, change configuration and risk limits, rebind, halt, resume, archive, and act on live positions |
 | `battlegrid-arena-play` | Enter Market Grid sessions: find an open session, read its coin pool and live market context, compose a grid with real per-coin reasoning or have an agent generate it, submit, then read results and the reasoning journal |
+| `battlegrid-officers` | Set up and govern Strategy Officers: create or change one through its draft, run one now, read when each runs and what is waiting, and apply, push or dismiss the proposals its reviews carry — never writing a review |
 | `battlegrid-market-analysis` | Read the current crypto market — regime, funding and open interest, leaders and laggards, a deep-dive on any named coin — and close with the levels worth watching |
 | `battlegrid-radar-deployment` | Put agents on standing duty: per-coin Radar policies that fire on confirmed regime flips, and per-preset Arena deployment policies, previewed before they are written and un-deployed with the blast radius stated |
 | `battlegrid-strategy-authoring` | Build a strategy from a plain-English idea: gather evidence, lock the spec, stage it into the strategy's draft, review the diff, diagnostics and impact, commit only on confirmation. Also fork, tune, restore, archive, preview |
@@ -3634,9 +5988,11 @@ you reach over MCP:
 > request; `skills/EXPORT.json` records a hash per file and `src/__tests__/skill-provenance.test.ts`
 > fails CI on a hand edit. Change the skill upstream and let the export lane bring it here.
 
-A client connected to BattleGrid's remote server directly receives its `initialize` instructions:
-the rules that span tools and one routing card per workflow, each naming the `battlegrid-*` skill
-above that holds the full procedure. This proxy does not relay those instructions; the skills
+A client connected to BattleGrid's remote server directly receives its instructions in the handshake — the
+`server/discover` result on protocol 2026-07-28, the `initialize` result on a 2025 revision:
+the rules that span tools and one routing line per workflow, each naming the `battlegrid-*` skill
+above that holds the full procedure, with the workflow cards in the `battlegrid://guide/workflows`
+resource. This proxy does not relay those instructions; the skills
 installed beside it carry the same workflows.
 
 ## License
